@@ -8,7 +8,10 @@ sub post {
 
     $c->openapi->valid_input() or return;
 
-    my $plan_upload = $c->model('PlanUpload')->create(%{ $c->req->params->to_hash });
+    my $plan_upload = $c->model('PlanUpload')->create(
+        %{ $c->req->params->to_hash },
+        file => $c->req->upload('file'),
+    );
 
     return $c->render(json => { id => $plan_upload }, status => 200);
 }
