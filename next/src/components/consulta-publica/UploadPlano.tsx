@@ -6,12 +6,14 @@ import { useCallback, useRef, useState } from "react";
  * UploadPlano — Client Component
  *
  * Formulário de upload de plano municipal.
- * Reproduz o fluxo de omlpi-www/src/assets/scripts/plans.js.
  * POST para /api/upload-plan (Route Handler proxy → OMLPI_API_URL/upload_plan).
  *
  * Campos obrigatórios (confirmado em openapi.yaml):
  *   file (PDF), name, message, email
  */
+
+export const MAX_UPLOAD_MB = 4;
+export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 
 interface FormState {
   file: File | null;
@@ -33,11 +35,24 @@ function validateEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+function isPdfFile(file: File): boolean {
+  return (
+    file.type === "application/pdf" ||
+    file.name.toLowerCase().endsWith(".pdf")
+  );
+}
+
 function validate(form: FormState): FieldErrors {
   const errors: FieldErrors = {};
-  if (!form.file) errors.file = "Selecione um arquivo PDF";
-  else if (!form.file.type.includes("pdf"))
-    errors.file = "O arquivo deve ser um PDF";
+  if (!form.file) {
+    errors.file = "Selecione um arquivo PDF";
+  } else if (!isPdfFile(form.file)) {
+    errors.file = "O arquivo deve ser exclusivamente um PDF";
+  } else if (form.file.size > MAX_UPLOAD_BYTES) {
+    const sizeMB = (form.file.size / (1024 * 1024)).toFixed(2);
+    errors.file = `O arquivo tem ${sizeMB} MB. O limite máximo permitido é ${MAX_UPLOAD_MB} MB.`;
+  }
+
   if (!form.name.trim()) errors.name = "Informe seu nome";
   if (!form.email.trim()) errors.email = "Informe seu e-mail";
   else if (!validateEmail(form.email)) errors.email = "E-mail inválido";
@@ -60,7 +75,23 @@ export function UploadPlano() {
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
     setForm((f) => ({ ...f, file }));
-    if (errors.file) setErrors((e) => ({ ...e, file: undefined }));
+
+    if (!file) {
+      if (errors.file) setErrors((errs) => ({ ...errs, file: undefined }));
+      return;
+    }
+
+    if (!isPdfFile(file)) {
+      setErrors((errs) => ({ ...errs, file: "O arquivo deve ser exclusivamente um PDF" }));
+    } else if (file.size > MAX_UPLOAD_BYTES) {
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+      setErrors((errs) => ({
+        ...errs,
+        file: `O arquivo tem ${sizeMB} MB. O limite máximo permitido é ${MAX_UPLOAD_MB} MB.`,
+      }));
+    } else {
+      if (errors.file) setErrors((errs) => ({ ...errs, file: undefined }));
+    }
   };
 
   const handleField = (
@@ -108,16 +139,29 @@ export function UploadPlano() {
         setTimeout(() => setStatus("idle"), 5000);
       } else {
         const json = await res.json().catch(() => ({}));
-        setServerError(
-          (json as { error?: string }).error ||
-            "Tivemos um problema no envio. Tente novamente."
-        );
+        console.error("[UploadPlano] Erro retornado pela rota /api/upload-plan:", res.status, json);
+
+        if (res.status === 413 || (json as { code?: string }).code === "FILE_TOO_LARGE") {
+          setServerError(
+            `O arquivo enviado excede o limite máximo de ${MAX_UPLOAD_MB} MB. Por favor, comprima o PDF e tente novamente.`
+          );
+        } else if (
+          res.status === 400 ||
+          res.status === 415 ||
+          (json as { code?: string }).code === "INVALID_FILE_TYPE"
+        ) {
+          setServerError(
+            (json as { message?: string }).message ||
+              "Arquivo ou dados inválidos. Verifique as informações fornecidas e tente novamente."
+          );
+        } else {
+          setServerError("Não foi possível enviar o plano agora. Tente novamente mais tarde.");
+        }
         setStatus("error");
       }
-    } catch {
-      setServerError(
-        "Não foi possível conectar ao servidor. Verifique sua conexão."
-      );
+    } catch (err) {
+      console.error("[UploadPlano] Erro de rede ou comunicação:", err);
+      setServerError("Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.");
       setStatus("error");
     }
   };
@@ -165,17 +209,22 @@ export function UploadPlano() {
 
       {/* Arquivo */}
       <div className="space-y-1.5">
-        <label htmlFor="upload-file" className="text-sm font-medium text-foreground">
-          Arquivo do plano (PDF) <span className="text-destructive">*</span>
-        </label>
+        <div className="flex items-center justify-between">
+          <label htmlFor="upload-file" className="text-sm font-medium text-foreground">
+            Arquivo do plano (PDF) <span className="text-destructive">*</span>
+          </label>
+          <span className="text-xs text-muted-foreground">Limite: até {MAX_UPLOAD_MB} MB</span>
+        </div>
         <div
           className={[
-            "relative border-2 border-dashed rounded-lg p-6 text-center cursor-pointer",
-            "hover:border-primary/60 transition-colors",
-            errors.file ? "border-destructive" : "border-border",
-            form.file ? "border-secondary/60 bg-accent/30" : "",
+            "relative border-2 border-dashed rounded-lg p-6 text-center transition-colors",
+            isLoading ? "opacity-60 cursor-not-allowed" : "cursor-pointer hover:border-primary/60",
+            errors.file ? "border-destructive bg-destructive/5" : "border-border",
+            form.file && !errors.file ? "border-secondary/60 bg-accent/30" : "",
           ].join(" ")}
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => {
+            if (!isLoading) fileInputRef.current?.click();
+          }}
         >
           <input
             ref={fileInputRef}
@@ -183,6 +232,7 @@ export function UploadPlano() {
             type="file"
             accept=".pdf,application/pdf"
             onChange={handleFile}
+            disabled={isLoading}
             className="sr-only"
             aria-describedby={errors.file ? "upload-file-error" : undefined}
           />
@@ -203,7 +253,7 @@ export function UploadPlano() {
               </svg>
               <p className="text-sm font-medium text-foreground">{form.file.name}</p>
               <p className="text-xs text-muted-foreground">
-                {(form.file.size / 1024 / 1024).toFixed(2)} MB — clique para trocar
+                {(form.file.size / 1024 / 1024).toFixed(2)} MB {isLoading ? "" : "— clique para trocar"}
               </p>
             </div>
           ) : (
@@ -224,6 +274,7 @@ export function UploadPlano() {
               <p className="text-sm text-muted-foreground">
                 Clique para selecionar ou arraste o PDF aqui
               </p>
+              <p className="text-xs text-muted-foreground">Formato PDF (máximo {MAX_UPLOAD_MB} MB)</p>
             </div>
           )}
         </div>
@@ -340,7 +391,7 @@ export function UploadPlano() {
         {isLoading ? (
           <span className="flex items-center justify-center gap-2">
             <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-            Enviando...
+            Enviando plano...
           </span>
         ) : (
           "Enviar plano"
