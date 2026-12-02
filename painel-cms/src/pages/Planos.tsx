@@ -13,6 +13,7 @@ import { usePlanoBatchActions } from '../hooks/planos/usePlanoBatchActions';
 import { exportToExcel } from '../lib/excelParser';
 import { planosImportConfig } from '../hooks/planos/usePlanosImportConfig';
 import type { EditorialState, Plano, PlanoPayload } from '../lib/strapi';
+import { textoDoErro } from '../lib/erros';
 
 export const Planos: React.FC = () => {
   const [currentTab, setCurrentTab] = useState<'all' | EditorialState>('all');
@@ -53,6 +54,18 @@ export const Planos: React.FC = () => {
     setToastMessage(msg);
   };
 
+  // Mostra o motivo da falha no toast e repassa o erro, para quem chamou
+  // (ex.: drawer) não fechar como se tivesse dado certo.
+  const comAvisoDeErro = <A extends unknown[]>(acao: (...args: A) => Promise<void>) =>
+    async (...args: A) => {
+      try {
+        await acao(...args);
+      } catch (err) {
+        showToast(textoDoErro(err));
+        throw err;
+      }
+    };
+
   const handleTabChange = (tab: 'all' | EditorialState) => {
     setCurrentTab(tab);
     setPage(1);
@@ -85,25 +98,25 @@ export const Planos: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
-  const handleSaveDraft = async (payload: PlanoPayload) => {
+  const handleSaveDraft = comAvisoDeErro(async (payload: PlanoPayload) => {
     if (selectedPlano?.id) {
       await updatePlano.mutateAsync({ id: selectedPlano.id, payload });
     } else {
       await createPlano.mutateAsync(payload);
     }
     showToast('Rascunho salvo');
-  };
+  });
 
-  const handleSubmitReview = async (payload: PlanoPayload) => {
+  const handleSubmitReview = comAvisoDeErro(async (payload: PlanoPayload) => {
     if (selectedPlano?.id) {
       await updatePlano.mutateAsync({ id: selectedPlano.id, payload: { ...payload, estado_editorial: 'revisao' } });
     } else {
       await createPlano.mutateAsync({ ...payload, estado_editorial: 'revisao' });
     }
     showToast('Enviado para revisão');
-  };
+  });
 
-  const handlePublish = async (payload: PlanoPayload) => {
+  const handlePublish = comAvisoDeErro(async (payload: PlanoPayload) => {
     if (selectedPlano?.id) {
       await publishPlano.mutateAsync({ id: selectedPlano.id, payload });
     } else {
@@ -111,17 +124,17 @@ export const Planos: React.FC = () => {
       await publishPlano.mutateAsync({ id: created.id, payload });
     }
     showToast('Plano publicado');
-  };
+  });
 
-  const handleArchive = async (id: number) => {
+  const handleArchive = comAvisoDeErro(async (id: number) => {
     await archivePlano.mutateAsync({ id });
     showToast('Plano arquivado');
-  };
+  });
 
-  const handleDuplicate = async (plano: Plano) => {
+  const handleDuplicate = comAvisoDeErro(async (plano: Plano) => {
     await duplicatePlano.mutateAsync(plano);
     showToast(`Conteúdo duplicado: ${plano.titulo}`);
-  };
+  });
 
   const handleExport = () => {
     if (!planos || planos.length === 0) return;

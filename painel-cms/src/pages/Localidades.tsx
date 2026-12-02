@@ -8,6 +8,7 @@ import { useLocalesCount } from '../hooks/localidades/useLocalesCount';
 import { useLocaleMutations } from '../hooks/localidades/useLocaleMutations';
 import { useUploadFile } from '../hooks/planos/useUploadFile';
 import type { Locale, LocaleUpdatePayload } from '../lib/strapi';
+import { textoDoErro } from '../lib/erros';
 
 export const Localidades: React.FC = () => {
   const [searchInput, setSearchInput] = useState('');
@@ -45,6 +46,18 @@ export const Localidades: React.FC = () => {
     setToastMessage(msg);
   };
 
+  // Mostra o motivo da falha no toast e repassa o erro, para quem chamou
+  // (ex.: drawer) não fechar como se tivesse dado certo.
+  const comAvisoDeErro = <A extends unknown[]>(acao: (...args: A) => Promise<void>) =>
+    async (...args: A) => {
+      try {
+        await acao(...args);
+      } catch (err) {
+        showToast(textoDoErro(err));
+        throw err;
+      }
+    };
+
   // Queries
   const typeFilter = (selectedType || undefined) as 'city' | 'state' | undefined;
 
@@ -72,35 +85,35 @@ export const Localidades: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
-  const handleToggleLaw = async (locale: Locale, isLaw: boolean) => {
+  const handleToggleLaw = comAvisoDeErro(async (locale: Locale, isLaw: boolean) => {
     await updateLocale.mutateAsync({
       id: locale.id,
       payload: { is_law: isLaw },
     });
     showToast(`Configuração 'É Lei' atualizada para ${locale.name}.`);
-  };
+  });
 
-  const handleToggleHidePlan = async (locale: Locale, hidePlan: boolean) => {
+  const handleToggleHidePlan = comAvisoDeErro(async (locale: Locale, hidePlan: boolean) => {
     await updateLocale.mutateAsync({
       id: locale.id,
       payload: { hide_plan: hidePlan },
     });
     showToast(`Visibilidade do plano atualizada para ${locale.name}.`);
-  };
+  });
 
-  const handleUploadPdf = async (locale: Locale, file: File) => {
+  const handleUploadPdf = comAvisoDeErro(async (locale: Locale, file: File) => {
     const uploadedFile = await uploadFile(file);
     await updateLocale.mutateAsync({
       id: locale.id,
       payload: { plan: uploadedFile.id },
     });
     showToast(`Plano em PDF associado com sucesso a ${locale.name}.`);
-  };
+  });
 
-  const handleSaveDrawer = async (id: number, payload: LocaleUpdatePayload) => {
+  const handleSaveDrawer = comAvisoDeErro(async (id: number, payload: LocaleUpdatePayload) => {
     await updateLocale.mutateAsync({ id, payload });
     showToast('Localidade atualizada com sucesso.');
-  };
+  });
 
   return (
     <div style={{ animation: 'fadeIn .3s ease' }}>
