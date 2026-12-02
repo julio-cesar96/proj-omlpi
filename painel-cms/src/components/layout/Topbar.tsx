@@ -17,8 +17,8 @@ export const Topbar: React.FC<TopbarProps> = ({ onImportClick }) => {
   const userName = user?.username || user?.email?.split('@')[0] || 'Usuário';
   const roleName = user?.role?.name || 'Administrador';
 
-  const handleSalvarSenha = async (novaSenha: string) => {
-    await alterarMinhaSenha.mutateAsync({ novaSenha });
+  const handleSalvarSenha = async (senhaAtual: string, novaSenha: string) => {
+    await alterarMinhaSenha.mutateAsync({ senhaAtual, novaSenha });
     // Aguarda 1.5s para o usuário ver a mensagem de sucesso antes de desconectar
     await new Promise((resolve) => setTimeout(resolve, 1500));
     logout();

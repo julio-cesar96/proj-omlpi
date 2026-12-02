@@ -4,7 +4,7 @@ import { X, Eye, EyeOff, KeyRound, CheckCircle2 } from 'lucide-react';
 interface AlterarSenhaModalProps {
   open: boolean;
   onClose: () => void;
-  onSave: (novaSenha: string) => Promise<void>;
+  onSave: (senhaAtual: string, novaSenha: string) => Promise<void>;
 }
 
 export const AlterarSenhaModal: React.FC<AlterarSenhaModalProps> = ({
@@ -12,8 +12,10 @@ export const AlterarSenhaModal: React.FC<AlterarSenhaModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const [senhaAtual, setSenhaAtual] = useState('');
   const [novaSenha, setNovaSenha] = useState('');
   const [confirmar, setConfirmar] = useState('');
+  const [showAtual, setShowAtual] = useState(false);
   const [showNova, setShowNova] = useState(false);
   const [showConfirmar, setShowConfirmar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -24,8 +26,10 @@ export const AlterarSenhaModal: React.FC<AlterarSenhaModalProps> = ({
   // Reset ao abrir/fechar
   useEffect(() => {
     if (open) {
+      setSenhaAtual('');
       setNovaSenha('');
       setConfirmar('');
+      setShowAtual(false);
       setShowNova(false);
       setShowConfirmar(false);
       setErro(null);
@@ -53,7 +57,9 @@ export const AlterarSenhaModal: React.FC<AlterarSenhaModalProps> = ({
   const forcaCor = ['', '#ef4444', '#f97316', '#eab308', '#22c55e', '#16a34a'];
 
   const validate = () => {
+    if (senhaAtual.length === 0) return 'Informe a senha atual.';
     if (novaSenha.length < 8) return 'A senha deve ter pelo menos 8 caracteres.';
+    if (novaSenha === senhaAtual) return 'A nova senha deve ser diferente da atual.';
     if (novaSenha !== confirmar) return 'As senhas não coincidem.';
     return null;
   };
@@ -65,7 +71,7 @@ export const AlterarSenhaModal: React.FC<AlterarSenhaModalProps> = ({
     setErro(null);
     setSalvando(true);
     try {
-      await onSave(novaSenha);
+      await onSave(senhaAtual, novaSenha);
       setSucesso(true);
     } catch (e: unknown) {
       setErro(e instanceof Error ? e.message : 'Erro ao alterar senha.');
@@ -186,6 +192,45 @@ export const AlterarSenhaModal: React.FC<AlterarSenhaModalProps> = ({
               </div>
             ) : (
               <form id="alterar-senha-form" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                {/* Campo: Senha atual */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <label htmlFor="senha-atual" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text)' }}>
+                    Senha atual
+                  </label>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <input
+                      ref={inputRef}
+                      id="senha-atual"
+                      type={showAtual ? 'text' : 'password'}
+                      value={senhaAtual}
+                      onChange={(e) => { setSenhaAtual(e.target.value); setErro(null); }}
+                      placeholder="Sua senha atual"
+                      autoComplete="current-password"
+                      style={inputStyle}
+                      onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--primary)'; }}
+                      onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAtual((v) => !v)}
+                      tabIndex={-1}
+                      aria-label={showAtual ? 'Ocultar senha atual' : 'Mostrar senha atual'}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                        color: 'var(--text-soft)',
+                        padding: '4px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {showAtual ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
+                  </div>
+                </div>
+
                 {/* Campo: Nova senha */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <label style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text)' }}>
@@ -193,7 +238,6 @@ export const AlterarSenhaModal: React.FC<AlterarSenhaModalProps> = ({
                   </label>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <input
-                      ref={inputRef}
                       id="nova-senha"
                       type={showNova ? 'text' : 'password'}
                       value={novaSenha}

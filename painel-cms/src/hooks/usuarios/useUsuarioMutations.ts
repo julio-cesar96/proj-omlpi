@@ -132,15 +132,17 @@ export function useUsuarioMutations() {
   });
 
   /**
-   * O próprio usuário altera sua senha via PUT /users/me.
-   * Disponível para todos os roles (Admin, Editor, Revisor) — requer permissão
-   * `update` habilitada no Strapi Admin para o role correspondente.
+   * O próprio usuário altera sua senha via PUT /minha-senha (rota customizada
+   * em omlpi-cms/api/minha-senha), mediante a senha atual.
+   * PUT /users/me não existe no Strapi v3.3.3 — caía em PUT /users/:id com
+   * id = "me" e retornava 500.
+   * Permissão concedida a todos os roles logados pelo bootstrap do Strapi.
    */
-  const alterarMinhaSenha = useMutation<void, Error, { novaSenha: string }>({
-    mutationFn: async ({ novaSenha }) => {
-      const res = await apiFetch('/users/me', {
+  const alterarMinhaSenha = useMutation<void, Error, { senhaAtual: string; novaSenha: string }>({
+    mutationFn: async ({ senhaAtual, novaSenha }) => {
+      const res = await apiFetch('/minha-senha', {
         method: 'PUT',
-        body: JSON.stringify({ password: novaSenha }),
+        body: JSON.stringify({ senhaAtual, novaSenha }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
