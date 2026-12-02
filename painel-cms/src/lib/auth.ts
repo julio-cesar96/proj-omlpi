@@ -1,4 +1,5 @@
 import { STRAPI_URL } from './api';
+import { MENSAGEM_SEM_CONEXAO, mensagemDeErro } from './erros';
 
 export interface AuthPayload {
   identifier: string;
@@ -28,18 +29,22 @@ export interface AuthResponse {
 }
 
 export async function loginUser(payload: AuthPayload): Promise<AuthResponse> {
-  const res = await fetch(`${STRAPI_URL}/auth/local`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${STRAPI_URL}/auth/local`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error(MENSAGEM_SEM_CONEXAO);
+  }
 
   if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    const message = errorData?.message?.[0]?.messages?.[0]?.message || 'Credenciais inválidas ou erro no servidor.';
-    throw new Error(message);
+    // Sem contexto: no login o motivo já basta ("E-mail ou senha incorretos.").
+    throw new Error(await mensagemDeErro(res, ''));
   }
 
   return res.json();

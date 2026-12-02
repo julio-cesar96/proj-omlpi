@@ -1,4 +1,5 @@
 import { STRAPI_URL } from './api';
+import { MENSAGEM_SEM_CONEXAO, comporMensagem, motivoDoErro } from './erros';
 import type { StrapiFile } from './strapi';
 
 /**
@@ -44,19 +45,18 @@ export function uploadFileRaw(file: File, onProgress?: (pct: number) => void): P
         }
         reject(new Error('Sessão expirada. Por favor, faça login novamente.'));
       } else {
-        let errorMsg = 'Erro no upload do arquivo.';
+        let corpo: unknown = null;
         try {
-          const errData = JSON.parse(xhr.responseText);
-          errorMsg = errData?.message || errorMsg;
+          corpo = JSON.parse(xhr.responseText);
         } catch {
-          // resposta não era JSON — mantém a mensagem genérica
+          // resposta não era JSON (ex.: 413 do Nginx) — decide só pelo status
         }
-        reject(new Error(errorMsg));
+        reject(new Error(comporMensagem('Erro no upload do arquivo.', motivoDoErro(xhr.status, corpo))));
       }
     };
 
     xhr.onerror = () => {
-      reject(new Error('Falha na conexão durante o upload.'));
+      reject(new Error(comporMensagem('Erro no upload do arquivo.', MENSAGEM_SEM_CONEXAO)));
     };
 
     xhr.send(formData);
