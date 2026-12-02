@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { PaginaInstitucional, PaginaInstitucionalPayload } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 export function useTextoMutations() {
   const queryClient = useQueryClient();
@@ -20,8 +21,7 @@ export function useTextoMutations() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error((err as { message?: string }).message || 'Erro ao criar página institucional.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao criar página institucional.'));
       }
       return res.json();
     },
@@ -36,8 +36,7 @@ export function useTextoMutations() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error((err as { message?: string }).message || 'Erro ao atualizar página institucional.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao atualizar página institucional.'));
       }
       return res.json();
     },
@@ -54,8 +53,7 @@ export function useTextoMutations() {
             'Sem permissão para excluir. Habilite "delete" para Authenticated em Settings → Roles no Strapi Admin.'
           );
         }
-        const err = await res.json().catch(() => ({}));
-        throw new Error((err as { message?: string }).message || 'Erro ao excluir página institucional.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao excluir página institucional.'));
       }
     },
     onSuccess: () => invalidateQueries(),

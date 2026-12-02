@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
+import { mensagemDeErro } from '../../lib/erros';
 
 /**
  * Mutation para alternar a visibilidade pública de um arquivo.
@@ -21,7 +22,7 @@ export function useMediaTogglePublic() {
         body: JSON.stringify({ is_public }),
       });
       if (!res.ok) {
-        throw new Error('Erro ao atualizar visibilidade do arquivo.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao atualizar visibilidade do arquivo.'));
       }
       return res.json();
     },

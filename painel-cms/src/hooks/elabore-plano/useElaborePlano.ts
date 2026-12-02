@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { ElaborePlano, ElaborePlanoPayload } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 export const ELABORE_PLANO_QUERY_KEY = ['elabore-plano'] as const;
 
@@ -16,7 +17,7 @@ export function useElaborePlano() {
     queryKey: ELABORE_PLANO_QUERY_KEY,
     queryFn: async () => {
       const res = await apiFetch('/elabore-planos?_publicationState=preview');
-      if (!res.ok) throw new Error('Erro ao carregar os dados de Elabore o Plano.');
+      if (!res.ok) throw new Error(await mensagemDeErro(res, 'Erro ao carregar os dados de Elabore o Plano.'));
       return res.json();
     },
     staleTime: 5 * 60 * 1000,
@@ -30,10 +31,7 @@ export function useElaborePlano() {
       });
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(
-          (err as { message?: string }).message || 'Erro ao salvar Elabore o Plano.'
-        );
+        throw new Error(await mensagemDeErro(res, 'Erro ao salvar Elabore o Plano.'));
       }
       return res.json();
     },

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { MediaFilterKey } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 /**
  * Mapeia o filtro ativo para o valor de mime_contains enviado ao backend.
@@ -53,8 +54,7 @@ export function useMediaBulkPublishAll(options?: {
       });
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err?.message || 'Erro ao atualizar visibilidade dos arquivos.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao atualizar visibilidade dos arquivos.'));
       }
 
       return res.json() as Promise<{ updated: number }>;

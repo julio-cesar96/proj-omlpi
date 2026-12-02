@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { StrapiFile } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 export function useStorageUsage() {
   return useQuery<{ totalKb: number; totalGb: number; formattedGb: string }>({
@@ -8,7 +9,7 @@ export function useStorageUsage() {
     queryFn: async () => {
       const res = await apiFetch('/upload/files?_limit=-1');
       if (!res.ok) {
-        throw new Error('Erro ao carregar dados de uso de armazenamento.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao carregar dados de uso de armazenamento.'));
       }
       const files: StrapiFile[] = await res.json();
       const totalKb = files.reduce((acc, file) => acc + (file.size || 0), 0);

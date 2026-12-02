@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
+import { mensagemDeErro } from '../../lib/erros';
 
 export function useMediaDelete() {
   const queryClient = useQueryClient();
@@ -13,8 +14,7 @@ export function useMediaDelete() {
         if (res.status === 403) {
           throw new Error('Você não tem permissão para excluir este arquivo.');
         }
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Erro ao excluir o arquivo.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao excluir o arquivo.'));
       }
     },
     onSuccess: () => {

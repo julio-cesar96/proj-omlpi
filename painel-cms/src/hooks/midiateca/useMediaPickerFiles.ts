@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import { appendMimeFilters } from '../../lib/media';
 import type { StrapiFile, MediaFilterKey } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 interface UseMediaPickerFilesParams {
   searchQuery?: string;
@@ -31,7 +32,7 @@ export function useMediaPickerFiles({
       }
 
       const res = await apiFetch(`/upload/files?${params.toString()}`);
-      if (!res.ok) throw new Error('Erro ao carregar arquivos da Midiateca.');
+      if (!res.ok) throw new Error(await mensagemDeErro(res, 'Erro ao carregar arquivos da Midiateca.'));
       return res.json();
     },
     placeholderData: (prev) => prev,

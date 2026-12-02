@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { RoleLookup } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 export function useRoles() {
   return useQuery<RoleLookup[]>({
@@ -10,7 +11,7 @@ export function useRoles() {
       // sem a policy admin::hasPermissions que bloqueia o endpoint nativo.
       const res = await apiFetch('/role-lookup');
       if (!res.ok) {
-        throw new Error('Erro ao carregar os perfis de acesso.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao carregar os perfis de acesso.'));
       }
       return res.json();
     },

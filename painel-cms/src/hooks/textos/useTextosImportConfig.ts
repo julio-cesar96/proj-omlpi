@@ -2,6 +2,7 @@ import { apiFetch } from '../../lib/api';
 import type { EditorialState, PaginaInstitucionalPayload } from '../../lib/strapi';
 import type { ImportModuleConfig, RowValidationStatus } from '../../types/import';
 import { slugify } from '../planos/usePlanosImportConfig';
+import { mensagemDeErro } from '../../lib/erros';
 
 export interface TextosImportContext {}
 
@@ -111,8 +112,7 @@ export const textosImportConfig: ImportModuleConfig<
     });
 
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error((err as { message?: string }).message || 'Erro ao criar página institucional via importação.');
+      throw new Error(await mensagemDeErro(res, 'Erro ao criar página institucional via importação.'));
     }
 
     return res.json();

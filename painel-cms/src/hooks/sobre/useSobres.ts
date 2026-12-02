@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { Sobre } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 /**
  * useSobres — lista todos os registros da collection `sobres`.
@@ -20,7 +21,7 @@ export function useSobres() {
         '/sobres?_publicationState=preview&_sort=created_at:ASC'
       );
       if (!res.ok) {
-        throw new Error('Erro ao carregar as abas de Quem Somos.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao carregar as abas de Quem Somos.'));
       }
       return res.json();
     },

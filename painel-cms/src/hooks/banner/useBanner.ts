@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { Banner, BannerPayload } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 export const BANNER_QUERY_KEY = ['banner'] as const;
 
@@ -24,7 +25,7 @@ export function useBanner() {
     queryKey: BANNER_QUERY_KEY,
     queryFn: async () => {
       const res = await apiFetch('/banners?_publicationState=preview');
-      if (!res.ok) throw new Error('Erro ao carregar o Banner da página inicial.');
+      if (!res.ok) throw new Error(await mensagemDeErro(res, 'Erro ao carregar o Banner da página inicial.'));
       return res.json();
     },
     staleTime: 5 * 60 * 1000, // 5 minutos — muda raramente
@@ -37,10 +38,7 @@ export function useBanner() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(
-          (err as { message?: string }).message || 'Erro ao salvar Banner.'
-        );
+        throw new Error(await mensagemDeErro(res, 'Erro ao salvar Banner.'));
       }
       return res.json();
     },

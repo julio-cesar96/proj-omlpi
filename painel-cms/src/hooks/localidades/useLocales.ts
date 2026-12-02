@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { Locale, LocalesListParams } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 export function useLocales(params: LocalesListParams = {}) {
   return useQuery<Locale[]>({
@@ -20,7 +21,7 @@ export function useLocales(params: LocalesListParams = {}) {
 
       const res = await apiFetch(endpoint);
       if (!res.ok) {
-        throw new Error('Erro ao carregar a lista de localidades.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao carregar a lista de localidades.'));
       }
       return res.json();
     },

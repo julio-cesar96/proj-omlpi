@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { Plano, PlanosListParams } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 export function usePlanos(params: PlanosListParams = {}) {
   return useQuery<Plano[]>({
@@ -26,7 +27,7 @@ export function usePlanos(params: PlanosListParams = {}) {
       
       const res = await apiFetch(endpoint);
       if (!res.ok) {
-        throw new Error('Erro ao carregar a lista de planos.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao carregar a lista de planos.'));
       }
       return res.json();
     },

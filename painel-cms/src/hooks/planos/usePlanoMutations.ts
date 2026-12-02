@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { Plano, PlanoPayload } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 export function usePlanoMutations() {
   const queryClient = useQueryClient();
@@ -23,8 +24,7 @@ export function usePlanoMutations() {
         body: JSON.stringify(fullPayload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Erro ao criar plano.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao criar plano.'));
       }
       return res.json();
     },
@@ -44,8 +44,7 @@ export function usePlanoMutations() {
         body: JSON.stringify(fullPayload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Erro ao atualizar plano.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao atualizar plano.'));
       }
       return res.json();
     },
@@ -64,8 +63,7 @@ export function usePlanoMutations() {
         body: JSON.stringify(fullPayload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Erro ao publicar plano.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao publicar plano.'));
       }
       return res.json();
     },
@@ -82,8 +80,7 @@ export function usePlanoMutations() {
         }),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Erro ao arquivar plano.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao arquivar plano.'));
       }
       return res.json();
     },
@@ -106,8 +103,7 @@ export function usePlanoMutations() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Erro ao duplicar plano.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao duplicar plano.'));
       }
       return res.json();
     },

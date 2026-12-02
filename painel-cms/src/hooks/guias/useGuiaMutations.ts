@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { GuiaPayload } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 export function useGuiaMutations() {
   const queryClient = useQueryClient();
@@ -17,8 +18,7 @@ export function useGuiaMutations() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const errorData = await res.json().catch(() => null);
-        throw new Error(errorData?.message || 'Erro ao criar guia/documento.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao criar guia/documento.'));
       }
       return res.json();
     },
@@ -32,8 +32,7 @@ export function useGuiaMutations() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const errorData = await res.json().catch(() => null);
-        throw new Error(errorData?.message || 'Erro ao atualizar guia/documento.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao atualizar guia/documento.'));
       }
       return res.json();
     },
@@ -46,7 +45,7 @@ export function useGuiaMutations() {
         method: 'DELETE',
       });
       if (!res.ok) {
-        throw new Error('Erro ao excluir guia/documento.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao excluir guia/documento.'));
       }
       return res.json();
     },

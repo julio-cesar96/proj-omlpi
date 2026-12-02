@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { StrapiFile, MediaSortKey, MediaFilterKey } from '../../lib/strapi';
 import { getSortParam, appendMimeFilters } from '../../lib/media';
+import { mensagemDeErro } from '../../lib/erros';
 
 interface UseMediaFilesParams {
   start: number;
@@ -31,7 +32,7 @@ export function useMediaFiles({ start, limit, sortKey, filterType, searchQuery =
 
       const res = await apiFetch(endpoint);
       if (!res.ok) {
-        throw new Error('Erro ao carregar a lista de arquivos.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao carregar a lista de arquivos.'));
       }
       return res.json();
     },

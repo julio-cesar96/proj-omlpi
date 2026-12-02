@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { Faq, FaqPayload } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 export function useFaqMutations() {
   const queryClient = useQueryClient();
@@ -28,8 +29,7 @@ export function useFaqMutations() {
         body: JSON.stringify(fullPayload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error((err as { message?: string }).message || 'Erro ao criar FAQ.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao criar FAQ.'));
       }
       return res.json();
     },
@@ -44,8 +44,7 @@ export function useFaqMutations() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error((err as { message?: string }).message || 'Erro ao atualizar FAQ.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao atualizar FAQ.'));
       }
       return res.json();
     },
@@ -59,13 +58,7 @@ export function useFaqMutations() {
     mutationFn: async ({ id }) => {
       const res = await apiFetch(`/faqs/${id}`, { method: 'DELETE' });
       if (!res.ok) {
-        if (res.status === 403) {
-          throw new Error(
-            'Sem permissão para excluir. Habilite "delete" para Authenticated em Settings → Roles no Strapi Admin.'
-          );
-        }
-        const err = await res.json().catch(() => ({}));
-        throw new Error((err as { message?: string }).message || 'Erro ao excluir FAQ.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao excluir FAQ.'));
       }
     },
     onSuccess: invalidateQueries,

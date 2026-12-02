@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { Faq, FaqsListParams } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 export function useFaqs(params: FaqsListParams = {}) {
   return useQuery<Faq[]>({
@@ -25,7 +26,7 @@ export function useFaqs(params: FaqsListParams = {}) {
       const endpoint = `/faqs?${searchParams.toString()}`;
       const res = await apiFetch(endpoint);
       if (!res.ok) {
-        throw new Error('Erro ao carregar a lista de FAQs.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao carregar a lista de FAQs.'));
       }
       return res.json();
     },

@@ -2,6 +2,7 @@ import { apiFetch } from '../../lib/api';
 import type { Categoria, FaqPayload } from '../../lib/strapi';
 import type { ImportModuleConfig, PendingAutoCreate, RowValidationStatus } from '../../types/import';
 import { normalizeText, slugify } from '../planos/usePlanosImportConfig';
+import { mensagemDeErro } from '../../lib/erros';
 
 export interface FaqsImportContext {
   categorias: Categoria[];
@@ -142,8 +143,7 @@ export const faqsImportConfig: ImportModuleConfig<
     });
 
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error((err as { message?: string }).message || 'Erro ao criar FAQ via importação.');
+      throw new Error(await mensagemDeErro(res, 'Erro ao criar FAQ via importação.'));
     }
 
     return res.json();

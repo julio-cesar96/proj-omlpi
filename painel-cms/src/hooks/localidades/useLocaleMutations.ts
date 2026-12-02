@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
+import { mensagemDeErro } from '../../lib/erros';
 import type { Locale, LocaleUpdatePayload } from '../../lib/strapi';
 
 export function useLocaleMutations() {
@@ -17,12 +18,7 @@ export function useLocaleMutations() {
       });
 
       if (!res.ok) {
-        let errorMsg = 'Erro ao atualizar localidade.';
-        try {
-          const errData = await res.json();
-          errorMsg = errData?.message || errorMsg;
-        } catch (_) {}
-        throw new Error(errorMsg);
+        throw new Error(await mensagemDeErro(res, 'Erro ao atualizar localidade.'));
       }
 
       return res.json();

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { PaginaInstitucional, TextosListParams } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 export function useTextos(params: TextosListParams = {}) {
   return useQuery<PaginaInstitucional[]>({
@@ -22,7 +23,7 @@ export function useTextos(params: TextosListParams = {}) {
 
       const res = await apiFetch(`/paginas-institucionais?${searchParams.toString()}`);
       if (!res.ok) {
-        throw new Error('Erro ao carregar a lista de páginas institucionais.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao carregar a lista de páginas institucionais.'));
       }
       return res.json();
     },

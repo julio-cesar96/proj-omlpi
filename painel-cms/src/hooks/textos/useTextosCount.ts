@@ -1,5 +1,6 @@
 import { useQueries } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
+import { mensagemDeErro } from '../../lib/erros';
 
 export function useTextosCount(search = '') {
   const queryResults = useQueries({
@@ -10,7 +11,7 @@ export function useTextosCount(search = '') {
           const params = new URLSearchParams({ _publicationState: 'preview' });
           if (search) params.append('_q', search);
           const res = await apiFetch(`/paginas-institucionais/count?${params.toString()}`);
-          if (!res.ok) throw new Error('Erro ao buscar contagem total.');
+          if (!res.ok) throw new Error(await mensagemDeErro(res, 'Erro ao buscar contagem total.'));
           return res.json() as Promise<number>;
         },
       },
@@ -26,7 +27,7 @@ export function useTextosCount(search = '') {
           });
           if (search) params.append('_q', search);
           const res = await apiFetch(`/paginas-institucionais/count?${params.toString()}`);
-          if (!res.ok) throw new Error('Erro ao buscar contagem de publicadas.');
+          if (!res.ok) throw new Error(await mensagemDeErro(res, 'Erro ao buscar contagem de publicadas.'));
           return res.json() as Promise<number>;
         },
       },

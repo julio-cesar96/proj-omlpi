@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
+import { mensagemDeErro } from '../../lib/erros';
 
 /**
  * Mutation para alternar a visibilidade pública de múltiplos arquivos de uma vez.
@@ -20,8 +21,7 @@ export function useMediaBulkTogglePublic(options?: {
         body: JSON.stringify({ ids, is_public }),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err?.message || 'Erro ao atualizar visibilidade dos arquivos.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao atualizar visibilidade dos arquivos.'));
       }
       return res.json() as Promise<{ updated: number }>;
     },

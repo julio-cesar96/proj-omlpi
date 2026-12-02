@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
+import { mensagemDeErro } from '../../lib/erros';
 
 interface UseLocalesCountParams {
   state?: string;
@@ -22,7 +23,7 @@ export function useLocalesCount(params: UseLocalesCountParams = {}) {
 
       const res = await apiFetch(endpoint);
       if (!res.ok) {
-        throw new Error('Erro ao obter total de localidades.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao obter total de localidades.'));
       }
       const count = await res.json();
       return typeof count === 'number' ? count : Number(count);

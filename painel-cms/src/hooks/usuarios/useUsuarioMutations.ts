@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { StrapiUsuario, UsuarioPayload, UsuarioUpdatePayload } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 /** Gera uma senha temporária forte: 14+ chars, maiúsculas/minúsculas/números/símbolos */
 export function generateTempPassword(): string {
@@ -53,8 +54,7 @@ export function useUsuarioMutations() {
         body: JSON.stringify(fullPayload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Erro ao criar usuário.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao criar usuário.'));
       }
       const usuario: StrapiUsuario = await res.json();
       return { usuario, senhaTemporaria };
@@ -74,8 +74,7 @@ export function useUsuarioMutations() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Erro ao atualizar usuário.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao atualizar usuário.'));
       }
       return res.json();
     },
@@ -97,8 +96,7 @@ export function useUsuarioMutations() {
         body: JSON.stringify({ blocked }),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Erro ao alterar status do usuário.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao alterar status do usuário.'));
       }
       return res.json();
     },
@@ -122,8 +120,7 @@ export function useUsuarioMutations() {
         body: JSON.stringify({ password: senhaTemporaria }),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Erro ao redefinir senha.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao redefinir senha.'));
       }
       await res.json();
       return { senhaTemporaria };
@@ -145,8 +142,7 @@ export function useUsuarioMutations() {
         body: JSON.stringify({ senhaAtual, novaSenha }),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Erro ao alterar senha.');
+        throw new Error(await mensagemDeErro(res, 'Erro ao alterar senha.'));
       }
     },
   });

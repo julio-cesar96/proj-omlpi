@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { EditorialState } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 export interface BatchActionResult {
   succeeded: number;
@@ -38,8 +39,7 @@ export function usePlanoBatchActions() {
           });
 
           if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err.message || `Erro ao atualizar o plano ID ${id}`);
+            throw new Error(await mensagemDeErro(res, `Erro ao atualizar o plano ID ${id}`));
           }
 
           return res.json();

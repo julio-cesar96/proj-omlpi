@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import type { Sobre, SobrePayload } from '../../lib/strapi';
+import { mensagemDeErro } from '../../lib/erros';
 
 export function useSobreMutations() {
   const queryClient = useQueryClient();
@@ -17,10 +18,7 @@ export function useSobreMutations() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(
-          (err as { message?: string }).message || 'Erro ao criar aba.'
-        );
+        throw new Error(await mensagemDeErro(res, 'Erro ao criar aba.'));
       }
       return res.json();
     },
@@ -39,10 +37,7 @@ export function useSobreMutations() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(
-          (err as { message?: string }).message || 'Erro ao atualizar aba.'
-        );
+        throw new Error(await mensagemDeErro(res, 'Erro ao atualizar aba.'));
       }
       return res.json();
     },
@@ -61,10 +56,7 @@ export function useSobreMutations() {
             'Sem permissão para excluir. Habilite "delete" para Authenticated em Settings → Roles no Strapi Admin.'
           );
         }
-        const err = await res.json().catch(() => ({}));
-        throw new Error(
-          (err as { message?: string }).message || 'Erro ao excluir aba.'
-        );
+        throw new Error(await mensagemDeErro(res, 'Erro ao excluir aba.'));
       }
     },
     onSuccess: invalidateQueries,

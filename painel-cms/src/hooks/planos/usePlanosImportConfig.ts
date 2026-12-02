@@ -1,6 +1,7 @@
 import { apiFetch } from '../../lib/api';
 import type { Categoria, EditorialState, PlanoPayload, Tag } from '../../lib/strapi';
 import type { ImportModuleConfig, PendingAutoCreate, RowValidationStatus } from '../../types/import';
+import { mensagemDeErro } from '../../lib/erros';
 
 export interface PlanosImportContext {
   categorias: Categoria[];
@@ -225,8 +226,7 @@ export const planosImportConfig: ImportModuleConfig<
     });
 
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || 'Erro ao criar plano via importação.');
+      throw new Error(await mensagemDeErro(res, 'Erro ao criar plano via importação.'));
     }
 
     return res.json();
