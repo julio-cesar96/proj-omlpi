@@ -332,6 +332,44 @@ async function enableCmsConfigPermissions() {
   }
 }
 
+/**
+ * Habilita PUT /minha-senha (minha-senha.update) para todos os roles de usuário
+ * logado — Authenticated e os customizados (Administrador, Editor, Revisor).
+ * Nunca para o role Public. O controller só altera a senha do próprio usuário
+ * do JWT, mediante a senha atual.
+ * Idempotente: cria se não existe, habilita se existir desabilitada.
+ */
+async function enableMinhaSenhaPermissions() {
+  const roles = await strapi
+    .query('role', 'users-permissions')
+    .find({ type_ne: 'public', _limit: -1 });
+
+  for (const role of roles) {
+    const existing = await strapi
+      .query('permission', 'users-permissions')
+      .findOne({ type: 'application', controller: 'minha-senha', action: 'update', role: role.id });
+
+    if (!existing) {
+      await strapi.query('permission', 'users-permissions').create({
+        type: 'application',
+        controller: 'minha-senha',
+        action: 'update',
+        enabled: true,
+        policy: '',
+        role: role.id,
+      });
+      strapi.log.info(`[bootstrap] Permissão criada: minha-senha.update (${role.name})`);
+    } else if (!existing.enabled) {
+      await strapi
+        .query('permission', 'users-permissions')
+        .update({ id: existing.id }, { enabled: true });
+      strapi.log.info(`[bootstrap] Permissão habilitada: minha-senha.update (${role.name})`);
+    } else {
+      strapi.log.debug(`[bootstrap] Permissão já ativa: minha-senha.update (${role.name})`);
+    }
+  }
+}
+
 module.exports = async () => {
   try {
     await cleanupMalformedPublicPermissions();
@@ -340,6 +378,7 @@ module.exports = async () => {
     await enableCmsConfigPermissions();
     await enableMidiatecaPublicaPermission();
     await enableMidiatecaAuthenticatedPermissions();
+    await enableMinhaSenhaPermissions();
   } catch (err) {
     strapi.log.error('[bootstrap] Erro ao configurar permissões:', err);
   }

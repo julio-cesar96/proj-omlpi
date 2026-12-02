@@ -1,0 +1,12 @@
+{
+  "routes": [
+    {
+      "method": "PUT",
+      "path": "/minha-senha",
+      "handler": "minha-senha.update",
+      "config": {
+        "policies": []
+      }
+    }
+  ]
+}
