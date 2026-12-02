@@ -98,6 +98,8 @@ parar e reconciliar antes de seguir.
 ```bash
 scp -r omlpi-cms/api/minha-senha <servidor>:PASTA_STRAPI/api/
 scp omlpi-cms/config/functions/bootstrap.js <servidor>:PASTA_STRAPI/config/functions/bootstrap.js
+# só depois de confirmar JWT_SECRET no PASTA_STRAPI/.env — sem ele o Strapi não sobe
+scp omlpi-cms/extensions/users-permissions/config/jwt.js <servidor>:PASTA_STRAPI/extensions/users-permissions/config/jwt.js
 ```
 
 ### Etapa 4 — Reiniciar e conferir logs (no servidor)
@@ -127,11 +129,17 @@ incorreta." sem deslogar; senha atual certa troca a senha e desloga.
 
 ## Pendências
 
-- **`JWT_SECRET` em produção:** `omlpi-cms/extensions/users-permissions/config/jwt.js`
-  tem um segredo de fallback versionado no repositório. Confirmar que a
-  variável está definida no container
-  (`docker exec omlpi_strapi sh -c '[ -n "$JWT_SECRET" ] && echo definido || echo AUSENTE'`).
-  Se ausente, qualquer pessoa com acesso ao código consegue forjar JWT de
-  qualquer usuário.
+- ~~**`JWT_SECRET` em produção**~~ — **resolvido em 2026-12-02.** Produção usava o
+  segredo de fallback versionado em `extensions/users-permissions/config/jwt.js`
+  (repositório público desde 2026-07-15): qualquer pessoa podia forjar JWT de
+  qualquer usuário. Rotacionado criando `JWT_SECRET` em `/root/strapi-prod/.env`
+  (chmod 600) + `docker restart omlpi_strapi`. Validado: JWT assinado com o
+  segredo antigo para um usuário existente → 401; com o novo → 200.
+  No repositório, `jwt.js` deixou de ter fallback (Strapi não sobe sem a
+  variável) e `.env.example` documenta `JWT_SECRET`. Copiar o novo `jwt.js`
+  para `/root/strapi-prod/extensions/users-permissions/config/` junto com o
+  deploy de `/minha-senha` (mesmo restart).
+- **Auditoria de abuso** do segredo vazado (usuários desconhecidos, perfis
+  promovidos, escritas nos logs) ainda não feita.
 - Recuperação de senha por e-mail continua fora do escopo — ver
   `docs/SUPORTE_SENHA_USUARIOS.md`.
