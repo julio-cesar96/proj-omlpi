@@ -136,10 +136,10 @@ incorreta." sem deslogar; senha atual certa troca a senha e desloga.
   (chmod 600) + `docker restart omlpi_strapi`. Validado: JWT assinado com o
   segredo antigo para um usuário existente → 401; com o novo → 200.
   No repositório, `jwt.js` deixou de ter fallback (Strapi não sobe sem a
-  variável) e `.env.example` documenta `JWT_SECRET`. Copiar o novo `jwt.js`
-  para `/root/strapi-prod/extensions/users-permissions/config/` junto com o
-  deploy de `/minha-senha` (mesmo restart).
-- **Auditoria de abuso** do segredo vazado (usuários desconhecidos, perfis
-  promovidos, escritas nos logs) ainda não feita.
+  variável) e `.env.example` documenta `JWT_SECRET`. Novo `jwt.js` publicado
+  junto com o deploy de `/minha-senha` em 2026-12-02.
+- ~~**Auditoria de abuso** do segredo vazado~~ — **feita em 2026-12-02**, sem
+  sinal de abuso. Ver `auditoria-segredo-jwt.md`.
+- ~~**Deploy**~~ — Strapi e painel publicados e testados em 2026-12-02.
 - Recuperação de senha por e-mail continua fora do escopo — ver
   `docs/SUPORTE_SENHA_USUARIOS.md`.
