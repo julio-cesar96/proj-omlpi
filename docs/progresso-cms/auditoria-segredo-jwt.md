@@ -109,8 +109,8 @@ Seguido o protocolo de `fix-alterar-minha-senha.md`:
 - ~~**`config/server.js` com fallback versionado de `ADMIN_JWT_SECRET`**~~ —
   **removido do código em 2026-12-03** (mesmo padrão do `jwt.js`: sem a
   variável o Strapi não sobe); `.env.example` documenta `ADMIN_JWT_SECRET`.
-  Falta publicar o novo `server.js` em produção (a variável já existe no
-  ambiente do container).
+  Publicado em produção em 2026-12-03 (diff conferido, Strapi recarregou sem
+  erro; cópia anterior em `/root/auditoria/rollback/server.js`).
 - **Bootstrap não idempotente para `findOne`**: a cada boot cria
   `categoria/plano/faq/pagina-institucional.findOne` (o Strapi guarda ações em
   minúsculas e remove a versão camelCase no boot). Inofensivo, mas gera
