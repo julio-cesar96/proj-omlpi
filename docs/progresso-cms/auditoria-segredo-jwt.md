@@ -106,8 +106,11 @@ Seguido o protocolo de `fix-alterar-minha-senha.md`:
 - **Permissões do Administrador em guias/sobre/elabore-planos** foram ajustadas
   à mão; não estão no `bootstrap.js`. Editor e Revisor seguem sem acesso a
   essas seções — definir com o cliente.
-- **`config/server.js` ainda tem fallback versionado de `ADMIN_JWT_SECRET`**:
-  não usado em produção, mas deve sair do código como foi feito no `jwt.js`.
+- ~~**`config/server.js` com fallback versionado de `ADMIN_JWT_SECRET`**~~ —
+  **removido do código em 2026-12-03** (mesmo padrão do `jwt.js`: sem a
+  variável o Strapi não sobe); `.env.example` documenta `ADMIN_JWT_SECRET`.
+  Falta publicar o novo `server.js` em produção (a variável já existe no
+  ambiente do container).
 - **Bootstrap não idempotente para `findOne`**: a cada boot cria
   `categoria/plano/faq/pagina-institucional.findOne` (o Strapi guarda ações em
   minúsculas e remove a versão camelCase no boot). Inofensivo, mas gera
