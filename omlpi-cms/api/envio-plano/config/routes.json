@@ -1,0 +1,44 @@
+{
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/envio-planos",
+      "handler": "envio-plano.find",
+      "config": {
+        "policies": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/envio-planos/count",
+      "handler": "envio-plano.count",
+      "config": {
+        "policies": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/envio-planos/:id",
+      "handler": "envio-plano.findOne",
+      "config": {
+        "policies": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/envio-planos",
+      "handler": "envio-plano.create",
+      "config": {
+        "policies": []
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/envio-planos/:id",
+      "handler": "envio-plano.update",
+      "config": {
+        "policies": []
+      }
+    }
+  ]
+}

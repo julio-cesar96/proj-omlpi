@@ -1,0 +1,64 @@
+{
+  "kind": "collectionType",
+  "collectionName": "envio_planos",
+  "info": {
+    "name": "envio-plano",
+    "description": "Planos municipais/estaduais enviados pelo site, aguardando aprovação da equipe no painel."
+  },
+  "options": {
+    "increments": true,
+    "timestamps": true,
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "nome": {
+      "type": "string",
+      "required": true
+    },
+    "email": {
+      "type": "email",
+      "required": true
+    },
+    "mensagem": {
+      "type": "text",
+      "required": true
+    },
+    "arquivo_key": {
+      "type": "string",
+      "required": true
+    },
+    "arquivo_nome": {
+      "type": "string",
+      "required": true
+    },
+    "arquivo_tamanho": {
+      "type": "integer"
+    },
+    "locale": {
+      "model": "locales"
+    },
+    "substitui_plano": {
+      "type": "boolean",
+      "default": false
+    },
+    "ciente_substituicao": {
+      "type": "boolean",
+      "default": false
+    },
+    "status": {
+      "type": "enumeration",
+      "enum": ["pendente", "aprovado", "rejeitado"],
+      "default": "pendente",
+      "required": true
+    },
+    "motivo_rejeicao": {
+      "type": "text"
+    },
+    "revisado_em": {
+      "type": "datetime"
+    },
+    "revisado_por": {
+      "type": "string"
+    }
+  }
+}

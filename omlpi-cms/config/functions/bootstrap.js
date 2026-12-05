@@ -342,7 +342,7 @@ async function enableCmsConfigPermissions() {
 async function enableMinhaSenhaPermissions() {
   const roles = await strapi
     .query('role', 'users-permissions')
-    .find({ type_ne: 'public', _limit: -1 });
+    .find({ type_nin: ['public', ENVIO_SERVICE_ROLE_TYPE], _limit: -1 });
 
   for (const role of roles) {
     const existing = await strapi
@@ -370,6 +370,71 @@ async function enableMinhaSenhaPermissions() {
   }
 }
 
+/**
+ * Cria (ou habilita) uma permissão de application para um role.
+ * Idempotente: cria se não existe, habilita se existir desabilitada.
+ */
+async function ensurePermission(role, controller, action) {
+  const existing = await strapi
+    .query('permission', 'users-permissions')
+    .findOne({ type: 'application', controller, action, role: role.id });
+
+  if (!existing) {
+    await strapi.query('permission', 'users-permissions').create({
+      type: 'application',
+      controller,
+      action,
+      enabled: true,
+      policy: '',
+      role: role.id,
+    });
+    strapi.log.info(`[bootstrap] Permissão criada: ${controller}.${action} (${role.name})`);
+  } else if (!existing.enabled) {
+    await strapi
+      .query('permission', 'users-permissions')
+      .update({ id: existing.id }, { enabled: true });
+    strapi.log.info(`[bootstrap] Permissão habilitada: ${controller}.${action} (${role.name})`);
+  }
+}
+
+/**
+ * Envios de planos (content-type envio-plano):
+ * - Role de serviço "Serviço de envios" (type servico-envios): só `create`.
+ *   Usado pelo site Next.js (server-side) via login de um usuário de serviço.
+ * - Roles do painel (Authenticated, Administrador, Editor, Revisor):
+ *   find, findone, count, update.
+ * - Role Public: nenhuma permissão (nada é criado para ele).
+ * Idempotente.
+ */
+const ENVIO_SERVICE_ROLE_TYPE = 'servico-envios';
+
+async function setupEnvioPlanoPermissions() {
+  let serviceRole = await strapi
+    .query('role', 'users-permissions')
+    .findOne({ type: ENVIO_SERVICE_ROLE_TYPE });
+
+  if (!serviceRole) {
+    serviceRole = await strapi.query('role', 'users-permissions').create({
+      name: 'Serviço de envios',
+      description: 'Uso interno do site: apenas registra envios de planos (envio-plano.create).',
+      type: ENVIO_SERVICE_ROLE_TYPE,
+    });
+    strapi.log.info('[bootstrap] Role criada com sucesso: Serviço de envios');
+  }
+
+  await ensurePermission(serviceRole, 'envio-plano', 'create');
+
+  const painelRoles = await strapi
+    .query('role', 'users-permissions')
+    .find({ type_nin: ['public', ENVIO_SERVICE_ROLE_TYPE], _limit: -1 });
+
+  for (const role of painelRoles) {
+    for (const action of ['find', 'findone', 'count', 'update']) {
+      await ensurePermission(role, 'envio-plano', action);
+    }
+  }
+}
+
 module.exports = async () => {
   try {
     await cleanupMalformedPublicPermissions();
@@ -379,6 +444,7 @@ module.exports = async () => {
     await enableMidiatecaPublicaPermission();
     await enableMidiatecaAuthenticatedPermissions();
     await enableMinhaSenhaPermissions();
+    await setupEnvioPlanoPermissions();
   } catch (err) {
     strapi.log.error('[bootstrap] Erro ao configurar permissões:', err);
   }
