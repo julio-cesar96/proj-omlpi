@@ -16,21 +16,37 @@ export const Avatar: React.FC<AvatarProps> = ({ name, roleName, size = 34 }) => 
   };
 
   const getRoleBg = (role?: string) => {
-    if (!role) return 'bg-primary';
+    if (!role) return 'var(--primary)';
     const r = role.toLowerCase();
-    if (r.includes('admin')) return 'bg-primary';
-    if (r.includes('editor')) return 'bg-secondary';
-    if (r.includes('revis')) return 'bg-[var(--badge-purple-color)]';
-    return 'bg-primary';
+    if (r.includes('admin')) return 'var(--primary)';
+    if (r.includes('editor')) return 'var(--secondary)';
+    if (r.includes('revis')) return 'var(--badge-purple-color)';
+    return 'var(--primary)';
   };
 
   const initials = getInitials(name || 'Usuário');
-  const bgClass = getRoleBg(roleName);
+  const bgColor = getRoleBg(roleName);
 
   return (
     <div
-      className={`rounded-full ${bgClass} text-white flex items-center justify-center font-extrabold font-heading shrink-0`}
-      style={{ width: size, height: size, fontSize: size * 0.38 }}
+      aria-hidden="true"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: 'var(--radius-avatar, 50%)',
+        background: bgColor,
+        color: '#FFFFFF',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: Math.round(size * 0.38),
+        fontWeight: 800,
+        fontFamily: 'var(--font-heading)',
+        letterSpacing: '0.02em',
+        lineHeight: 1,
+        flexShrink: 0,
+        userSelect: 'none',
+      }}
     >
       {initials}
     </div>
