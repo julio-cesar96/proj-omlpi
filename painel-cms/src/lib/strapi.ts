@@ -387,5 +387,36 @@ export interface ElaborePlanoPayload {
   published_at: string | null;
 }
 
+// ── Envios de Planos (quarentena R2 → aprovação no painel) ──────────────────
+
+export type EnvioStatus = 'pendente' | 'aprovado' | 'rejeitado';
+
+export interface EnvioPlano {
+  id: number;
+  nome: string;
+  email: string;
+  mensagem: string;
+  arquivo_key: string;
+  arquivo_nome: string;
+  arquivo_tamanho?: number | null;
+  locale?: Locale | number | null;
+  substitui_plano: boolean;
+  ciente_substituicao: boolean;
+  status: EnvioStatus;
+  motivo_rejeicao?: string | null;
+  revisado_em?: string | null;
+  revisado_por?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EnviosListParams {
+  status?: EnvioStatus;
+  _q?: string;
+  _start?: number;
+  _limit?: number;
+  _sort?: string;
+}
+
 
 

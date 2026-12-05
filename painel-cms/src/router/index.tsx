@@ -11,6 +11,7 @@ import { Login } from '../pages/Login';
 const Dashboard     = React.lazy(() => import('../pages/Dashboard').then(m => ({ default: m.Dashboard })));
 const Planos        = React.lazy(() => import('../pages/Planos').then(m => ({ default: m.Planos })));
 const Localidades   = React.lazy(() => import('../pages/Localidades').then(m => ({ default: m.Localidades })));
+const Envios        = React.lazy(() => import('../pages/Envios').then(m => ({ default: m.Envios })));
 const Midiateca     = React.lazy(() => import('../pages/Midiateca').then(m => ({ default: m.Midiateca })));
 const Faqs          = React.lazy(() => import('../pages/Faqs').then(m => ({ default: m.Faqs })));
 const TextosList    = React.lazy(() => import('../pages/TextosList').then(m => ({ default: m.TextosList })));
@@ -90,6 +91,7 @@ export const AppRouter: React.FC = () => {
             <Route path="/inicio"         element={<Inicio />} />
             <Route path="/planos"         element={<Planos />} />
             <Route path="/localidades"    element={<Localidades />} />
+            <Route path="/envios"         element={<Envios />} />
             <Route path="/midiateca"      element={<Midiateca />} />
             <Route path="/guias"          element={<Guias />} />
 

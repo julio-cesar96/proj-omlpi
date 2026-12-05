@@ -14,14 +14,17 @@ import {
   BookOpen,
   FileEdit,
   Clock,
+  Inbox,
 } from 'lucide-react';
 import { usePlanosCount } from '../../hooks/planos/usePlanosCount';
 import { useStorageUsage } from '../../hooks/midiateca/useStorageUsage';
 import { useGuiasCount } from '../../hooks/guias/useGuiasCount';
+import { useEnviosCount } from '../../hooks/envios/useEnviosCount';
 
 export const Sidebar: React.FC = () => {
   const { counts } = usePlanosCount();
   const { count: guiasCount } = useGuiasCount();
+  const { counts: enviosCounts } = useEnviosCount();
   const { data: storageData, isLoading: isStorageLoading, isError: isStorageError } = useStorageUsage();
 
   const storageText = isStorageLoading
@@ -35,6 +38,12 @@ export const Sidebar: React.FC = () => {
     { to: '/inicio', label: 'Início', icon: Home },
     { to: '/planos', label: 'Planos', icon: FileText, badge: String(counts.all) },
     { to: '/localidades', label: 'Localidades', icon: MapPin },
+    {
+      to: '/envios',
+      label: 'Envios de planos',
+      icon: Inbox,
+      badge: enviosCounts.pendente > 0 ? String(enviosCounts.pendente) : undefined,
+    },
     { to: '/midiateca', label: 'Midiateca', icon: FolderOpen },
     { to: '/guias', label: 'Guias / Documentos', icon: BookOpen, badge: String(guiasCount) },
     { to: '/faqs', label: 'Perguntas Frequentes', icon: HelpCircle },
