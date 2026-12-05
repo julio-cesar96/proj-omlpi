@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getStrapiLocales, type StrapiLocale } from "@/lib/strapi";
+import { getStrapiLocales, LOCALES_CACHE_TAG, type StrapiLocale } from "@/lib/strapi";
 
 export const revalidate = 3600;
 
@@ -55,6 +55,7 @@ export async function GET(request: NextRequest) {
       {
         headers: {
           "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+          "Vercel-Cache-Tag": LOCALES_CACHE_TAG,
         },
       }
     );
@@ -76,6 +77,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(cities, {
       headers: {
         "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+        "Vercel-Cache-Tag": LOCALES_CACHE_TAG,
       },
     });
   }
@@ -104,6 +106,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(matched, {
       headers: {
         "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+        "Vercel-Cache-Tag": LOCALES_CACHE_TAG,
       },
     });
   }

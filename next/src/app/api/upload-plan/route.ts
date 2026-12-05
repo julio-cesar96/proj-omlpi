@@ -1,134 +1,132 @@
 import { NextRequest, NextResponse } from "next/server";
-
-export const MAX_UPLOAD_MB = 4;
-export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
+import { createEnvio, getLocaleFresh } from "@/lib/envios-strapi";
+import { hasPdfSignature, headObject } from "@/lib/r2";
+import {
+  ENVIO_KEY_PREFIX,
+  isValidEmail,
+  MAX_EMAIL_CHARS,
+  MAX_MENSAGEM_CHARS,
+  MAX_NOME_CHARS,
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_MB,
+} from "@/lib/upload-plan-rules";
 
 /**
  * POST /api/upload-plan
  *
- * Proxy multipart para OMLPI_API_URL/upload_plan.
- * Necessário porque OMLPI_API_URL é server-only e não pode ser exposta no client.
+ * Etapa 2 do envio (depois do PUT direto no R2): confirma o objeto no R2 e
+ * registra o envio como `pendente` no Strapi (content-type envio-plano).
  *
- * Campos obrigatórios (multipart/form-data): file (PDF), name, message, email.
- * Confirmado em omlpi-api/public/openapi.yaml §/upload_plan.
+ * Body JSON (poucos KB):
+ *   { key, localeId, arquivoNome, nome, email, mensagem, cienteSubstituicao, website }
+ *
+ * Se a localidade já tem plano publicado, exige cienteSubstituicao === true.
  */
+
+interface ConfirmBody {
+  key?: unknown;
+  localeId?: unknown;
+  arquivoNome?: unknown;
+  nome?: unknown;
+  email?: unknown;
+  mensagem?: unknown;
+  cienteSubstituicao?: unknown;
+  website?: unknown;
+}
+
+const KEY_PATTERN = /^envios\/\d+\/[0-9a-f-]{36}-[a-z0-9-]+\.pdf$/;
+
+function error(code: string, message: string, status: number) {
+  return NextResponse.json({ code, message }, { status });
+}
+
+function text(value: unknown, max: number): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
 export async function POST(request: NextRequest) {
-  const omlpiUrl = process.env.OMLPI_API_URL;
-  if (!omlpiUrl) {
-    console.error("[api/upload-plan] OMLPI_API_URL não configurada no ambiente.");
-    return NextResponse.json(
-      { code: "SERVER_CONFIG_ERROR", message: "Configuração de servidor incompleta" },
-      { status: 500 }
-    );
-  }
-
-  // Verificação inicial rápida por Content-Length se o header estiver disponível
-  const contentLength = request.headers.get("content-length");
-  if (contentLength && parseInt(contentLength, 10) > MAX_UPLOAD_BYTES + 1024 * 512) {
-    return NextResponse.json(
-      {
-        code: "FILE_TOO_LARGE",
-        message: `O arquivo excede o limite máximo permitido de ${MAX_UPLOAD_MB} MB.`,
-        maxSizeMB: MAX_UPLOAD_MB,
-      },
-      { status: 413 }
-    );
-  }
-
-  let formData: FormData;
+  let body: ConfirmBody;
   try {
-    formData = await request.formData();
-  } catch (err) {
-    console.error("[api/upload-plan] Erro ao ler multipart/form-data:", err);
-    return NextResponse.json(
-      { code: "INVALID_PAYLOAD", message: "Payload inválido — esperado multipart/form-data" },
-      { status: 400 }
-    );
+    body = await request.json();
+  } catch {
+    return error("INVALID_PAYLOAD", "Dados inválidos.", 400);
   }
 
-  // Valida campos obrigatórios antes de encaminhar
-  const file = formData.get("file");
-  const name = formData.get("name");
-  const message = formData.get("message");
-  const email = formData.get("email");
-
-  if (!file || !name || !message || !email) {
-    return NextResponse.json(
-      {
-        code: "MISSING_REQUIRED_FIELDS",
-        message: "Campos obrigatórios ausentes: file, name, message, email",
-      },
-      { status: 400 }
-    );
+  if (typeof body.website === "string" && body.website.trim() !== "") {
+    return error("INVALID_PAYLOAD", "Dados inválidos.", 400);
   }
 
-  if (file instanceof File) {
-    if (file.size > MAX_UPLOAD_BYTES) {
-      return NextResponse.json(
-        {
-          code: "FILE_TOO_LARGE",
-          message: `O arquivo enviado (${(file.size / (1024 * 1024)).toFixed(2)} MB) excede o limite máximo de ${MAX_UPLOAD_MB} MB.`,
-          maxSizeMB: MAX_UPLOAD_MB,
-        },
-        { status: 413 }
-      );
-    }
+  const localeId = Number(body.localeId);
+  const key = typeof body.key === "string" ? body.key : "";
+  const nome = text(body.nome, MAX_NOME_CHARS);
+  const email = text(body.email, MAX_EMAIL_CHARS);
+  const mensagem = text(body.mensagem, MAX_MENSAGEM_CHARS);
+  const arquivoNome = text(body.arquivoNome, 255) || "plano.pdf";
+  const cienteSubstituicao = body.cienteSubstituicao === true;
 
-    if (file.type && !file.type.includes("pdf")) {
-      return NextResponse.json(
-        { code: "INVALID_FILE_TYPE", message: "O arquivo deve ser exclusivamente do tipo PDF." },
-        { status: 415 }
-      );
-    }
+  if (!Number.isInteger(localeId) || localeId <= 0) {
+    return error("INVALID_LOCALE", "Localidade inválida.", 400);
+  }
+  if (!KEY_PATTERN.test(key) || !key.startsWith(`${ENVIO_KEY_PREFIX}${localeId}/`)) {
+    return error("INVALID_PAYLOAD", "Referência do arquivo inválida.", 400);
+  }
+  if (!nome || !email || !mensagem) {
+    return error("MISSING_REQUIRED_FIELDS", "Preencha nome, e-mail e mensagem.", 400);
+  }
+  if (!isValidEmail(email)) {
+    return error("INVALID_EMAIL", "E-mail inválido.", 400);
   }
 
   try {
-    const upstream = await fetch(
-      `${omlpiUrl.replace(/\/$/, "")}/upload_plan`,
-      {
-        method: "POST",
-        body: formData,
-        // Não definir Content-Type — o fetch monta o boundary corretamente
-      }
-    );
-
-    if (!upstream.ok) {
-      const text = await upstream.text().catch(() => "");
-      console.error(
-        `[api/upload-plan] Erro no upstream (${upstream.status}):`,
-        text.slice(0, 1000)
+    const object = await headObject(key);
+    if (!object) {
+      return error("FILE_NOT_FOUND", "O arquivo não foi recebido. Envie novamente.", 400);
+    }
+    if (object.sizeBytes > MAX_UPLOAD_BYTES) {
+      return error(
+        "FILE_TOO_LARGE",
+        `O arquivo excede o limite máximo de ${MAX_UPLOAD_MB} MB.`,
+        413
       );
+    }
+    if (!(await hasPdfSignature(key))) {
+      return error("INVALID_FILE_TYPE", "O arquivo enviado não é um PDF válido.", 415);
+    }
 
-      if (upstream.status === 413) {
-        return NextResponse.json(
-          {
-            code: "FILE_TOO_LARGE",
-            message: `O arquivo excede o limite aceito pelo servidor externo (${MAX_UPLOAD_MB} MB).`,
-            maxSizeMB: MAX_UPLOAD_MB,
-          },
-          { status: 413 }
-        );
-      }
+    const locale = await getLocaleFresh(localeId);
+    if (!locale || (locale.type !== "city" && locale.type !== "state")) {
+      return error("INVALID_LOCALE", "Localidade não encontrada.", 400);
+    }
 
-      return NextResponse.json(
-        {
-          code: "UPSTREAM_ERROR",
-          message: "Não foi possível processar o envio do plano no momento. Tente novamente mais tarde.",
-        },
-        { status: upstream.status }
+    const temPlano = Boolean(locale.plan);
+    const temPlanoVisivel = temPlano && !locale.hide_plan;
+    if (temPlanoVisivel && !cienteSubstituicao) {
+      return error(
+        "SUBSTITUICAO_NAO_CONFIRMADA",
+        "Esta localidade já possui plano publicado. Confirme que está ciente da substituição.",
+        400
       );
     }
 
-    const data = await upstream.json();
-    return NextResponse.json(data, { status: 200 });
+    const envio = await createEnvio({
+      nome,
+      email,
+      mensagem,
+      arquivo_key: key,
+      arquivo_nome: arquivoNome,
+      arquivo_tamanho: object.sizeBytes,
+      locale: localeId,
+      substitui_plano: temPlano,
+      ciente_substituicao: cienteSubstituicao,
+    });
+
+    return NextResponse.json({ ok: true, id: envio.id }, { status: 201 });
   } catch (err) {
-    console.error("[api/upload-plan] Falha ao conectar ao servidor upstream:", err);
-    return NextResponse.json(
-      {
-        code: "GATEWAY_ERROR",
-        message: "Não foi possível conectar ao servidor de processamento. Tente novamente mais tarde.",
-      },
-      { status: 502 }
+    console.error("[api/upload-plan] Falha ao registrar envio:", err);
+    return error(
+      "SERVER_ERROR",
+      "Não foi possível registrar o envio agora. Tente novamente mais tarde.",
+      500
     );
   }
 }

@@ -443,10 +443,42 @@ export function getPrivacyPolicy(): Promise<StrapiPrivacyPolicy> {
   return strapiGet<StrapiPrivacyPolicy>("privacy-policy");
 }
 
-// Cache em memória do processo Node.js para evitar requisições pesadas repetidas ao Strapi
+// Cache em memória do processo Node.js para evitar requisições pesadas repetidas ao Strapi.
+// A lista completa passa de 2 MB (limite do Data Cache do Next), por isso fica em memória.
+// Como cada instância da Vercel tem a própria memória, a validade é amarrada a um
+// "marcador de versão" pequeno (o updated_at mais recente), que fica no Data Cache
+// compartilhado com a tag LOCALES_CACHE_TAG. revalidateTag(LOCALES_CACHE_TAG) invalida
+// o marcador em todas as instâncias → o próximo acesso recarrega a lista.
+export const LOCALES_CACHE_TAG = "locales";
+
 let memoryLocalesCache: StrapiLocale[] | null = null;
 let memoryLocalesCacheExpiry = 0;
+let memoryLocalesVersion: string | null = null;
 const LOCALES_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hora
+
+/** Esvazia o cache em memória desta instância (usado após aprovar um envio). */
+export function clearLocalesMemoryCache(): void {
+  memoryLocalesCache = null;
+  memoryLocalesCacheExpiry = 0;
+  memoryLocalesVersion = null;
+}
+
+/** Marcador da versão atual das localidades (updated_at mais recente). */
+async function getLocalesVersion(): Promise<string | null> {
+  try {
+    const latest = await strapiGet<StrapiLocale[]>(
+      "locales",
+      { _sort: "updated_at:desc", _limit: 1 },
+      { next: { revalidate: 3600, tags: [LOCALES_CACHE_TAG] } }
+    );
+    const item = latest?.[0];
+    if (!item) return null;
+    return String(item.updated_at ?? item.updatedAt ?? item.id);
+  } catch (err) {
+    console.error("[strapi] Falha ao ler versão das localidades:", err);
+    return null;
+  }
+}
 
 /** Localidades com dados de planos, cod_ibge, etc. */
 export async function getStrapiLocales(
@@ -455,12 +487,20 @@ export async function getStrapiLocales(
 ): Promise<StrapiLocale[]> {
   const isAll = !params || params._limit === -1;
   const now = Date.now();
+  const version = isAll ? await getLocalesVersion() : null;
 
-  if (isAll && memoryLocalesCache && now < memoryLocalesCacheExpiry) {
+  if (
+    isAll &&
+    memoryLocalesCache &&
+    now < memoryLocalesCacheExpiry &&
+    (version === null || version === memoryLocalesVersion)
+  ) {
     return memoryLocalesCache;
   }
 
-  const defaultOptions: RequestInit = { next: { revalidate: 3600 } };
+  const defaultOptions: RequestInit = {
+    next: { revalidate: 3600, tags: [LOCALES_CACHE_TAG] },
+  };
 
   const locales = await strapiGet<StrapiLocale[]>(
     "locales",
@@ -471,6 +511,7 @@ export async function getStrapiLocales(
   if (isAll && Array.isArray(locales) && locales.length > 0) {
     memoryLocalesCache = locales;
     memoryLocalesCacheExpiry = now + LOCALES_CACHE_TTL_MS;
+    memoryLocalesVersion = version;
   }
 
   return locales;
