@@ -36,8 +36,7 @@ export function MapaBrasilSkeleton() {
         </p>
       </div>
       <div
-        style={{ height: "520px", width: "100%" }}
-        className="rounded-lg overflow-hidden bg-muted/40 flex items-center justify-center relative border border-border/40"
+        className="h-[380px] sm:h-[460px] lg:h-[520px] w-full max-w-full rounded-lg overflow-hidden bg-muted/40 flex items-center justify-center relative border border-border/40"
         aria-label="Carregando mapa..."
       >
         <div className="text-center space-y-3">
@@ -101,7 +100,7 @@ export function MapaBrasil({ statesSummary }: MapaBrasilProps) {
   }, []);
 
   return (
-    <div ref={containerRef} className="relative min-h-[520px]">
+    <div ref={containerRef} className="relative min-h-[380px] sm:min-h-[460px] lg:min-h-[520px] w-full max-w-full">
       {isVisible ? (
         <DynamicMapaBrasilChart statesSummary={statesSummary} />
       ) : (

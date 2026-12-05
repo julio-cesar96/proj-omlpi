@@ -128,12 +128,12 @@ export async function ConsultaPublica() {
   // Painel da aba "mapa" — não depende da URL, pré-renderizado no servidor
   const mapaPanel = (
     <div className="grid lg:grid-cols-[1fr_320px] gap-8">
-      <div>
+      <div className="min-w-0">
         <MapaBrasil statesSummary={statesSummary} />
       </div>
 
       {/* Painel lateral: busca + upload */}
-      <div className="space-y-8">
+      <div className="space-y-8 min-w-0">
         <div className="bg-card border border-border rounded-xl p-5 space-y-4">
           <h3 className="font-semibold text-foreground">
             Buscar localidade
@@ -167,7 +167,7 @@ export async function ConsultaPublica() {
     <section
       id="consulta-publica"
       aria-label="Consulta Pública"
-      className="py-16 lg:py-24 bg-background"
+      className="py-16 lg:py-24 bg-background overflow-x-clip"
     >
       <div className="max-w-7xl mx-auto px-5 lg:px-10">
         {/* Cabeçalho da seção */}

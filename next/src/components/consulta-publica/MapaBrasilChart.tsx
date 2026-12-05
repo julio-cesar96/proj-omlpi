@@ -253,7 +253,18 @@ export function MapaBrasilChart({ statesSummary }: MapaBrasilChartProps) {
 
   useEffect(() => {
     initChart();
+
+    const el = containerRef.current;
+    let resizeObserver: ResizeObserver | null = null;
+    if (el && typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(() => {
+        (chartRef.current as any)?.reflow?.();
+      });
+      resizeObserver.observe(el);
+    }
+
     return () => {
+      resizeObserver?.disconnect();
       if (chartRef.current) {
         (chartRef.current as any).destroy?.();
         chartRef.current = null;
@@ -262,7 +273,7 @@ export function MapaBrasilChart({ statesSummary }: MapaBrasilChartProps) {
   }, [initChart]);
 
   return (
-    <div className="relative">
+    <div className="relative w-full max-w-full min-w-0">
       {/* Controles do mapa */}
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <p className="text-sm text-muted-foreground">
@@ -301,8 +312,7 @@ export function MapaBrasilChart({ statesSummary }: MapaBrasilChartProps) {
       <div
         ref={containerRef}
         id="map-container"
-        style={{ height: "520px", width: "100%" }}
-        className="rounded-lg overflow-hidden"
+        className="h-[380px] sm:h-[460px] lg:h-[520px] w-full max-w-full rounded-lg overflow-hidden"
       />
     </div>
   );

@@ -313,7 +313,7 @@ export function UploadPlano({
 
       {/* Arquivo */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-1">
           <label
             htmlFor="upload-file"
             className="text-sm font-medium text-foreground"
