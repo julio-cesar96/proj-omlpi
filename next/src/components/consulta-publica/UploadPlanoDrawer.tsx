@@ -25,11 +25,20 @@ import { UploadPlano } from "./UploadPlano";
 interface Props {
   /** Elemento que dispara a abertura do drawer */
   children: React.ReactNode;
+  /** ID da localidade no Strapi */
+  localeId?: number;
   /** Nome da localidade — exibido no título do drawer */
   localeName?: string;
+  /** Indica se a localidade já possui plano publicado */
+  hasPlan?: boolean;
 }
 
-export function UploadPlanoDrawer({ children, localeName }: Props) {
+export function UploadPlanoDrawer({
+  children,
+  localeId,
+  localeName,
+  hasPlan = false,
+}: Props) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -116,7 +125,9 @@ export function UploadPlanoDrawer({ children, localeName }: Props) {
                   style={{ fontFamily: "var(--font-heading)" }}
                 >
                   {localeName
-                    ? `Enviar plano — ${localeName}`
+                    ? hasPlan
+                      ? `Atualizar plano — ${localeName}`
+                      : `Enviar plano — ${localeName}`
                     : "Enviar plano municipal"}
                 </h2>
               </div>
@@ -148,7 +159,11 @@ export function UploadPlanoDrawer({ children, localeName }: Props) {
 
             {/* Conteúdo rolável */}
             <div className="overflow-y-auto flex-1 px-6 py-6">
-              <UploadPlano />
+              <UploadPlano
+                localeId={localeId}
+                localeName={localeName}
+                hasPlan={hasPlan}
+              />
             </div>
           </div>
         </div>

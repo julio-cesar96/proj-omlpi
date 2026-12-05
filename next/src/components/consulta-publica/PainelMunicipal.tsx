@@ -85,7 +85,7 @@ export function PainelMunicipal({
 
       {/* Card de download do plano (quando existir) */}
       {planUrl && (
-        <div className="bg-white border border-border rounded-xl p-5 flex items-center justify-between gap-4">
+        <div className="bg-white border border-border rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-primary uppercase tracking-wide mb-1">
               {isState
@@ -103,15 +103,29 @@ export function PainelMunicipal({
               Documento oficial disponível para download
             </p>
           </div>
-          <a
-            href={planUrl}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="flex items-center gap-2 bg-primary text-white text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-primary/90 transition-colors flex-shrink-0 cursor-pointer"
-          >
-            <span>↓</span>
-            {isLaw ? "Baixar Lei" : "Baixar Plano"}
-          </a>
+          <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
+            <a
+              href={planUrl}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="flex items-center gap-2 bg-primary text-white text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-primary/90 transition-colors cursor-pointer"
+            >
+              <span>↓</span>
+              {isLaw ? "Baixar Lei" : "Baixar Plano"}
+            </a>
+            <UploadPlanoDrawer
+              localeId={locationId}
+              localeName={localeName}
+              hasPlan={true}
+            >
+              <button
+                type="button"
+                className="text-xs font-semibold bg-background border border-border px-3.5 py-2.5 rounded-xl text-foreground hover:bg-muted transition-colors whitespace-nowrap cursor-pointer"
+              >
+                Enviar versão atualizada
+              </button>
+            </UploadPlanoDrawer>
+          </div>
         </div>
       )}
 
@@ -126,7 +140,11 @@ export function PainelMunicipal({
               O Estado de {matchedLocale?.name} ainda não possui um Plano Estadual cadastrado em nossa base.
             </p>
           </div>
-          <UploadPlanoDrawer localeName={localeName}>
+          <UploadPlanoDrawer
+            localeId={locationId}
+            localeName={localeName}
+            hasPlan={false}
+          >
             <button
               type="button"
               className="text-xs font-semibold bg-background border border-border px-3.5 py-2 rounded-lg text-foreground hover:bg-muted transition-colors whitespace-nowrap cursor-pointer"
@@ -194,7 +212,11 @@ export function PainelMunicipal({
       {/* Estado vazio para município sem plano OU estado sem plano e sem municípios com plano */}
       {((!isState && !planUrl) ||
         (isState && !planUrl && (!citiesWithPlan || citiesWithPlan.length === 0))) && (
-        <PlanoNaoEncontrado localeName={localeName} localeType={matchedLocale?.type} />
+        <PlanoNaoEncontrado
+          localeId={locationId}
+          localeName={localeName}
+          localeType={matchedLocale?.type}
+        />
       )}
     </div>
   );
@@ -203,9 +225,11 @@ export function PainelMunicipal({
 /* ─── Sub-componente: estado vazio ─────────────────────────────────────────── */
 
 function PlanoNaoEncontrado({
+  localeId,
   localeName,
   localeType,
 }: {
+  localeId: number;
   localeName: string;
   localeType?: string;
 }) {
@@ -272,7 +296,11 @@ function PlanoNaoEncontrado({
         </a>
 
         {/* CTA 2 — Formulário de upload via drawer */}
-        <UploadPlanoDrawer localeName={localeName}>
+        <UploadPlanoDrawer
+          localeId={localeId}
+          localeName={localeName}
+          hasPlan={false}
+        >
           <button
             type="button"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-border bg-background text-foreground text-sm font-semibold hover:bg-muted active:scale-[0.98] transition-all cursor-pointer"
