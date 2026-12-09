@@ -448,4 +448,10 @@ module.exports = async () => {
   } catch (err) {
     strapi.log.error('[bootstrap] Erro ao configurar permissões:', err);
   }
+
+  // Sem await: a geração do ZIP leva minutos e não deve atrasar a subida
+  // do Strapi. Só roda se o pacote ainda não existe; o resto fica com o cron.
+  setImmediate(() => {
+    strapi.services['zip-planos'].gerarSeAusente();
+  });
 };

@@ -18,6 +18,10 @@ module.exports = ({ env }) => {
   return {
     host: env('HOST', '0.0.0.0'),
     port: env.int('PORT', 1337),
+    // Necessário para config/functions/cron.js (ZIP diário dos planos).
+    cron: {
+      enabled: env.bool('CRON_ENABLED', true),
+    },
     admin: {
       auth: {
         secret: adminJwtSecret,

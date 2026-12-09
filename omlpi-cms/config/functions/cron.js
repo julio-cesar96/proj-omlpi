@@ -12,10 +12,11 @@
 
 module.exports = {
   /**
-   * Simple example.
-   * Every monday at 1am.
+   * Pacote "Baixar todos" (planos das localidades em ZIP).
+   * Todo dia às 06:00 no fuso do container (UTC) = 03:00 em Brasília.
+   * Só regenera se algo mudou — ver api/locales/services/zip-planos.js.
    */
-  // '0 1 * * 1': () => {
-  //
-  // }
+  '0 6 * * *': async () => {
+    await strapi.services['zip-planos'].gerarSeNecessario();
+  },
 };

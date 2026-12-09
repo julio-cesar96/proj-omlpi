@@ -11,6 +11,7 @@
   },
   "devDependencies": {},
   "dependencies": {
+    "archiver": "5.3.2",
     "strapi": "3.3.3",
     "strapi-admin": "3.3.3",
     "strapi-utils": "3.3.3",
