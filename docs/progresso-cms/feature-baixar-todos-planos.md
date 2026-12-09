@@ -176,13 +176,107 @@ O `archiver` pode continuar instalado; sozinho ele não faz nada. Sem o pacote, 
 - `unzip` não vinha instalado no host; instalado com `apt install unzip`.
 - `unzip -t` no ZIP de produção: **No errors detected** (integridade e ZIP64 > 4 GB confirmados). Sem `.tmp` sobrando. Versão com temporários por PID copiada para o servidor em seguida.
 
+## Servir o ZIP direto pelo Nginx (retomada instantânea)
+
+Tarefa opcional, separada da implantação acima. Objetivo: o `Range` perto do fim do ZIP responder em menos de 1 s, em vez dos ~36 s de hoje.
+
+**Análise do `/etc/nginx/sites-available/observa` (cópia colada em 09/12/2026, 224 linhas):**
+- O server block **ativo** de `omlpi-strapi.rnpiobserva.org.br` é o das linhas 38–106. O das linhas 164–199 é a cópia duplicada (o Nginx usa o primeiro e ignora o segundo, com aviso `conflicting server name`). As linhas 126–224 repetem os blocos inteiros (note o `}server {` colado na linha 126). Não mexer nessa duplicação agora.
+- O `location ~ ^/(admin|users-permissions|upload|...)` (linha 66) **já captura `/uploads/...`** (o regex não tem `/` nem `$` depois de `upload`). Por isso o `.json` hoje chega ao painel com o CORS do próprio Strapi, não com os `add_header` do `location /`.
+- Um `location =` (match exato) tem prioridade sobre qualquer regex. Usar match exato **só para o `.zip`**: o `.json` continua indo para o Strapi, com o mesmo CORS de hoje.
+- O ZIP não precisa de CORS: o botão "Baixar todos" é um link direto (`<a href>`), não um `fetch`.
+- O gerador troca o ZIP por `rename` dentro da mesma pasta e nunca apaga a pasta → o bind mount continua apontando para o lugar certo após cada geração. Quem estiver baixando o ZIP antigo mantém o arquivo aberto; o `ETag`/`Last-Modified` do Nginx mudam com o arquivo novo, então uma retomada não mistura versões.
+
+### Passo N1 — Backup e conferência
+**Onde:** servidor.
+
+```bash
+cp -a /etc/nginx/sites-available/observa /root/observa.nginx.bak-$(date +%Y%m%d)
+sed -n '38,41p' /etc/nginx/sites-available/observa
+ls -ld /root/strapi-prod/public/uploads/pacotes
+ls -l /root/strapi-prod/public/uploads/pacotes
+```
+
+**Esperado:** as linhas 38–41 são `server {`, `server_name omlpi-strapi...`, `client_max_body_size 100M;` e uma linha vazia. A pasta `pacotes` com permissão `drwxr-xr-x` (ou parecida, com `r-x` no fim) e o `.zip` com `-rw-r--r--`. **Se as linhas não baterem, parar** — o arquivo mudou desde a análise.
+
+### Passo N2 — Expor a pasta para o Nginx (bind mount)
+**Onde:** servidor. O Nginx roda como `www-data` e não entra em `/root`; o bind mount mostra só a pasta `pacotes` em `/var/www/observa-pacotes`, sem abrir `/root`.
+
+```bash
+mkdir -p /var/www/observa-pacotes
+echo '/root/strapi-prod/public/uploads/pacotes /var/www/observa-pacotes none bind,nofail 0 0' >> /etc/fstab
+mount /var/www/observa-pacotes
+sudo -u www-data head -c 4 /var/www/observa-pacotes/planos-localidades.zip | od -c | head -1
+```
+
+**Esperado:** a última linha mostra `P   K 003 004` (assinatura de ZIP), lida como `www-data`. O `nofail` impede que um problema no mount trave o boot. **Se der `Permission denied`:** `chmod o+rx /root/strapi-prod/public/uploads/pacotes` e repetir o último comando.
+
+### Passo N3 — Adicionar o `location` no server block ativo
+**Onde:** servidor. Insere o trecho logo depois da linha 40 (`client_max_body_size 100M;` do bloco ativo).
+
+```bash
+cat > /tmp/pacotes-location.conf <<'EOF'
+
+    # ZIP "Baixar todos" servido direto do disco: Range/retomada instantâneos.
+    # Só o .zip — o .json continua vindo do Strapi, que envia o CORS que o painel usa.
+    # Match exato (=) tem prioridade sobre o location regex de /upload abaixo.
+    location = /uploads/pacotes/planos-localidades.zip {
+        alias /var/www/observa-pacotes/planos-localidades.zip;
+        default_type application/zip;
+    }
+EOF
+sed -i '40r /tmp/pacotes-location.conf' /etc/nginx/sites-available/observa
+sed -n '38,50p' /etc/nginx/sites-available/observa
+nginx -t && systemctl reload nginx
+```
+
+**Esperado:** o trecho aparece entre `client_max_body_size 100M;` e `# Rota específica para a busca avançada...`; `nginx -t` diz `syntax is ok` / `test is successful` (os avisos `conflicting server name` já existiam e podem aparecer). **Se `nginx -t` falhar:** não rodar o reload; restaurar o backup (ver "Desfazer" abaixo).
+
+### Passo N4 — Validar
+**Onde:** qualquer máquina.
+
+```bash
+U=https://omlpi-strapi.rnpiobserva.org.br/uploads/pacotes
+curl -s -o /dev/null -w "fim: %{http_code} em %{time_total}s\n" -r 4000000000-4000000099 $U/planos-localidades.zip
+curl -sI $U/planos-localidades.zip | grep -iE '^(HTTP|server|x-powered-by|content-type|content-length|accept-ranges|etag)'
+curl -sI -H 'Origin: https://exemplo.vercel.app' $U/planos-localidades.json | grep -iE '^(HTTP|x-powered-by|access-control-allow-origin)'
+```
+
+**Esperado:**
+- `fim: 206 em 0.xs` (antes: ~36 s).
+- ZIP: `HTTP/1.1 200`, `Server: nginx`, **sem** `X-Powered-By: Strapi`, `Content-Type: application/zip`, `Accept-Ranges: bytes`, `ETag`.
+- JSON: `200`, **com** `X-Powered-By` (ainda vem do Strapi) e `Access-Control-Allow-Origin` presente.
+- No painel: botão "Baixar todos" habilitado e o download começa.
+
+### Desfazer
+**Onde:** servidor.
+
+```bash
+cp -a /root/observa.nginx.bak-AAAAMMDD /etc/nginx/sites-available/observa   # data do backup do passo N1
+nginx -t && systemctl reload nginx
+umount /var/www/observa-pacotes
+sed -i '\#/var/www/observa-pacotes#d' /etc/fstab
+rmdir /var/www/observa-pacotes
+```
+
+Sem o `location`, o ZIP volta a ser servido pelo Strapi como antes. **Atenção:** se algum dia for preciso apagar `public/uploads/pacotes` (ex.: "Se precisar desfazer" da feature), rodar `umount /var/www/observa-pacotes` **antes** — senão o mount fica apontando para uma pasta apagada e o Nginx responde `404` para o ZIP.
+
+## Resultado — ZIP pelo Nginx (09/12/2026)
+
+Passos N1–N4 aplicados sem desvios.
+- Backup do Nginx: `/root/observa.nginx.bak-20261209`. Pasta `pacotes` `drwxr-xr-x` e arquivos `-rw-r--r--`: não foi preciso `chmod`.
+- Bind mount ativo e registrado no `/etc/fstab` (`bind,nofail`); `www-data` lê o ZIP (`P K 003 004`).
+- `nginx -t` ok (só os avisos `conflicting server name` que já existiam, por causa dos blocos duplicados).
+- `Range` perto do fim (4 GB): `206` em **0,16 s** (antes: 36,6 s).
+- ZIP: `Server: nginx`, sem `X-Powered-By`, `Content-Type: application/zip`, `Content-Length: 4952503885`, `Accept-Ranges: bytes`, `ETag`.
+- JSON: continua vindo do Strapi (`X-Powered-By: Strapi`), com `Access-Control-Allow-Origin: *`.
+- Painel: botão "Baixar todos" habilitado e download funcionando (testado pelo desenvolvedor).
+- Desfazer: seção "Desfazer" acima, com `AAAAMMDD` = `20261209`.
+
 ## Desvios e pendências
 
-- **Servir `/uploads/pacotes/` direto pelo Nginx** (retomada instantânea em vez de ~36 s). Tarefa separada, opcional. Levantamento feito em 09/12/2026 (`grep` no servidor):
-  - Nginx roda como `www-data` e `/root` é `drwx------` → o Nginx **não consegue ler** `/root/strapi-prod/...`. Caminho previsto: bind mount de `/root/strapi-prod/public/uploads/pacotes` em `/var/www/observa-pacotes` (persistido no `/etc/fstab`) + `location ^~ /uploads/pacotes/ { alias /var/www/observa-pacotes/; }` no server block do Strapi. O `^~` impede que um `location` com regex capture a rota antes.
-  - `/etc/nginx/sites-available/observa` tem **dois** server blocks para `omlpi-strapi.rnpiobserva.org.br`: o das linhas ~39–110 (com `/artigos` → 2003, regex `/(admin|users-permissions|upload|...)` com Basic Auth → 2001 e `/` → 2001) é o **ativo**; o da linha ~165 é a cópia duplicada inativa (ver AGENTS.md). Há ainda blocos nas linhas ~124 e ~220 (provavelmente redirects HTTP→HTTPS).
-  - Nenhum `proxy_read_timeout` configurado → padrão de 60 s (a retomada atual leva ~36 s).
-  - **Antes de editar:** ver o arquivo inteiro (`cat -n /etc/nginx/sites-available/observa`), fazer backup, editar, `nginx -t`, `systemctl reload nginx`. Validar com o `curl -r 4000000000-...` (esperado: `206` em menos de 1 s) e **cuidado com o CORS**: o painel lê o `.json` por `fetch` de outra origem, e quem envia os headers CORS hoje é o Strapi. Se o Nginx passar a servir a pasta toda, o `.json` perde o CORS e o botão fica desabilitado. Solução mais simples: o `location` do Nginx atende **só o `.zip`** (ex.: `location = /uploads/pacotes/planos-localidades.zip`), e o `.json` continua vindo do Strapi.
+- ~~Servir o ZIP direto pelo Nginx~~ — **aplicado em 09/12/2026** (ver "Resultado — ZIP pelo Nginx").
+- **Basic Auth do `/admin` não aparece no Nginx**: o `location ~ ^/(admin|...)` (linha 66 da cópia de 09/12/2026) não tem `auth_basic`, ao contrário do registrado no AGENTS.md (mitigação de 15/07/2026). **Confirmado em 09/12/2026:** `curl -sI .../admin` retornou `200` com `X-Powered-By: Strapi` (esperado: `401`) → o `/admin` de produção está **sem** Basic Auth. Nenhum registro no repositório do trecho `auth_basic` usado em 15/07/2026. `sites-enabled/observa` é symlink para `sites-available/observa` (a cópia analisada é a ativa); `nginx -T` não tem nenhum `auth_basic`; `/etc/nginx/.htpasswd_strapi_admin` (15/07) ainda existe. Cuidado ao corrigir: o regex da linha 66 também casa `/uploads/...` (arquivos públicos) e `/upload` (o painel envia `Authorization: Bearer`, que conflita com o Basic Auth). Adiado a pedido do desenvolvedor; tratar como tarefa de segurança separada.
 - **Strapi de produção em modo `develop`**: pré-existente e fora do escopo; qualquer arquivo copiado para o servidor recarrega o Strapi na hora. Avaliar migrar para `strapi start` em tarefa separada.
 
 - ~~Tailwind não está ligado no `painel-cms`~~ — **resolvido** em `fix-tailwind-e-selects.md`.
