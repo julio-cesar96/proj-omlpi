@@ -282,6 +282,20 @@ export interface Locale {
   updated_at?: string;
 }
 
+/**
+ * Metadados do pacote "Baixar todos" (ZIP com os planos das localidades),
+ * gerado pelo cron do Strapi em /uploads/pacotes/planos-localidades.json.
+ * Ver omlpi-cms/api/locales/services/zip-planos.js.
+ */
+export interface ZipPlanosInfo {
+  versao_formato: number;
+  gerado_em: string;
+  url: string;
+  total_arquivos: number;
+  arquivos_ausentes: number;
+  tamanho_bytes: number;
+}
+
 export interface LocaleUpdatePayload {
   is_law?: boolean | null;
   hide_plan?: boolean | null;

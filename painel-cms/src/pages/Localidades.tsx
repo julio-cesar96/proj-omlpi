@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { LocaleFilterBar } from '../components/localidades/LocaleFilterBar';
 import { LocaleTable } from '../components/localidades/LocaleTable';
 import { LocaleDrawer } from '../components/localidades/LocaleDrawer';
+import { BaixarTodosButton } from '../components/localidades/BaixarTodosButton';
 import { Toast } from '../components/ui/Toast';
 import { useLocales } from '../hooks/localidades/useLocales';
 import { useLocalesCount } from '../hooks/localidades/useLocalesCount';
@@ -118,13 +119,25 @@ export const Localidades: React.FC = () => {
   return (
     <div style={{ animation: 'fadeIn .3s ease' }}>
       {/* Header */}
-      <div style={{ marginBottom: '20px' }}>
-        <h1 style={{ fontSize: '26px', fontWeight: 800, letterSpacing: '-.5px' }}>
-          Localidades & Planos
-        </h1>
-        <p style={{ color: 'var(--text-soft)', fontSize: '14px', margin: '4px 0 0' }}>
-          Gerencie os arquivos de Plano/Lei de Primeira Infância por estado e município.
-        </p>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'flex-end',
+          justifyContent: 'space-between',
+          marginBottom: '20px',
+          flexWrap: 'wrap',
+          gap: '12px',
+        }}
+      >
+        <div>
+          <h1 style={{ fontSize: '26px', fontWeight: 800, letterSpacing: '-.5px' }}>
+            Localidades & Planos
+          </h1>
+          <p style={{ color: 'var(--text-soft)', fontSize: '14px', margin: '4px 0 0' }}>
+            Gerencie os arquivos de Plano/Lei de Primeira Infância por estado e município.
+          </p>
+        </div>
+        <BaixarTodosButton />
       </div>
 
       {/* Filter Bar */}
