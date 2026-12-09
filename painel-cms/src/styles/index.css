@@ -1,2 +1,19 @@
-@import './tokens.css';
-@import './base.css';
+/*
+ * Tailwind v4 sem o preflight: o painel tem o próprio reset (base.css) e
+ * o preflight mudaria margens, botões e títulos de todas as telas.
+ *
+ * Ordem das camadas (a última vence): theme < base < utilities.
+ * tokens/base ficam na camada "base" para que as classes utilitárias
+ * (bg-card, p-6, border...) consigam sobrescrever o reset de base.css
+ * (ex.: button { background: none; padding: 0 }). Estilos inline
+ * continuam vencendo tudo.
+ */
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import './tokens.css' layer(base);
+@import './base.css' layer(base);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* Cores, raio e fonte do preset compartilhado (packages/tailwind-config). */
+@config '../../tailwind.config.js';
