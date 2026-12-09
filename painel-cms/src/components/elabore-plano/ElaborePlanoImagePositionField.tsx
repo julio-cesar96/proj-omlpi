@@ -1,5 +1,6 @@
 import React from 'react';
 import { inputStyle, labelStyle } from './elaborePlanoFormStyles';
+import { Select } from '../ui/Select';
 
 interface ElaborePlanoImagePositionFieldProps {
   value: 'topo' | 'esquerda' | 'direita';
@@ -17,7 +18,7 @@ export const ElaborePlanoImagePositionField: React.FC<ElaborePlanoImagePositionF
       <label htmlFor="image-position" style={labelStyle}>
         Posição da Imagem de Capa
       </label>
-      <select
+      <Select
         id="image-position"
         value={value}
         onChange={(e) => onChange(e.target.value as 'topo' | 'esquerda' | 'direita')}
@@ -27,7 +28,7 @@ export const ElaborePlanoImagePositionField: React.FC<ElaborePlanoImagePositionF
         <option value="topo">Topo — imagem acima do texto (padrão)</option>
         <option value="esquerda">Esquerda — imagem à esquerda, texto à direita</option>
         <option value="direita">Direita — imagem à direita, texto à esquerda</option>
-      </select>
+      </Select>
       <p style={{ margin: '5px 0 0', fontSize: '12px', color: 'var(--text-soft)' }}>
         Define o layout da seção no site. Requer uma imagem de capa carregada para ter efeito.
       </p>

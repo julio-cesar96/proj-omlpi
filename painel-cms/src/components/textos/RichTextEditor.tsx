@@ -5,6 +5,7 @@ import Link from '@tiptap/extension-link';
 import Image from '@tiptap/extension-image';
 import Underline from '@tiptap/extension-underline';
 import { LinkImageModal } from './LinkImageModal';
+import { Select } from '../ui/Select';
 
 interface RichTextEditorProps {
   content: string;
@@ -124,7 +125,8 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChang
         }}
       >
         {/* Dropdown de formatação */}
-        <select
+        <Select
+          compacto
           value={
             editor.isActive('heading', { level: 1 })
               ? 'h1'
@@ -159,7 +161,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChang
           <option value="paragraph">Parágrafo</option>
           <option value="h1">Título 1</option>
           <option value="h2">Título 2</option>
-        </select>
+        </Select>
 
         {/* Separator */}
         <div style={{ width: '1px', height: '20px', background: 'var(--border)', margin: '0 4px' }} />

@@ -4,6 +4,7 @@ import { useCategorias } from '../../hooks/planos/useCategorias';
 import { useAutosave } from '../../hooks/configuracoes/useAutosave';
 import { useConfiguracoes } from '../../hooks/configuracoes/useConfiguracoes';
 import { EditorialBadge } from '../ui/EditorialBadge';
+import { Select } from '../ui/Select';
 
 interface FaqModalProps {
   open: boolean;
@@ -287,7 +288,7 @@ export const FaqModal: React.FC<FaqModalProps> = ({
             >
               Categoria
             </label>
-            <select
+            <Select
               value={form.categoriaId}
               onChange={(e) => setForm((f) => ({ ...f, categoriaId: e.target.value }))}
               style={{
@@ -312,7 +313,7 @@ export const FaqModal: React.FC<FaqModalProps> = ({
                   {cat.nome}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 

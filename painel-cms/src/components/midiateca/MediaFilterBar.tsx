@@ -2,6 +2,7 @@ import React from 'react';
 import { Globe, Search, X } from 'lucide-react';
 import type { MediaFilterKey, MediaSortKey } from '../../lib/strapi';
 import type { MediaCounts } from '../../hooks/midiateca/useMediaCounts';
+import { Select } from '../ui/Select';
 
 interface MediaFilterBarProps {
   counts: MediaCounts;
@@ -139,7 +140,7 @@ export const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
           <span style={{ fontSize: '12.5px', color: 'var(--text-soft)', fontWeight: 600 }}>
             Ordenar:
           </span>
-          <select
+          <Select
             value={activeSort}
             onChange={(e) => onSort(e.target.value as MediaSortKey)}
             style={{
@@ -158,7 +159,7 @@ export const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
             <option value="recent">Mais recentes</option>
             <option value="name">Nome (A–Z)</option>
             <option value="size">Tamanho</option>
-          </select>
+          </Select>
 
           {onBulkPublish && (
             <button

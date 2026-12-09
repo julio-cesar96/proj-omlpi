@@ -1,4 +1,5 @@
 import React from 'react';
+import { Select } from '../ui/Select';
 
 const IDIOMAS = [
   { value: 'pt-BR', label: 'Português (Brasil)' },
@@ -102,7 +103,7 @@ export const ConfiguracoesSiteInfoCard: React.FC<ConfiguracoesSiteInfoCardProps>
         >
           Idioma padrão
         </label>
-        <select
+        <Select
           id="config-idioma"
           value={idiomaPadrao}
           onChange={(e) => onChangeIdiomaPadrao(e.target.value)}
@@ -111,7 +112,7 @@ export const ConfiguracoesSiteInfoCard: React.FC<ConfiguracoesSiteInfoCardProps>
           {IDIOMAS.map((i) => (
             <option key={i.value} value={i.value}>{i.label}</option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div>
@@ -121,7 +122,7 @@ export const ConfiguracoesSiteInfoCard: React.FC<ConfiguracoesSiteInfoCardProps>
         >
           Fuso horário
         </label>
-        <select
+        <Select
           id="config-fuso"
           value={fusoHorario}
           onChange={(e) => onChangeFusoHorario(e.target.value)}
@@ -130,7 +131,7 @@ export const ConfiguracoesSiteInfoCard: React.FC<ConfiguracoesSiteInfoCardProps>
           {FUSOS.map((f) => (
             <option key={f.value} value={f.value}>{f.label}</option>
           ))}
-        </select>
+        </Select>
       </div>
 
     </div>

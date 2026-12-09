@@ -8,6 +8,7 @@ import { useTags } from '../../hooks/planos/useTags';
 import type { Plano, PlanoPayload, StrapiFile, EditorialState } from '../../lib/strapi';
 import { useAutosave } from '../../hooks/configuracoes/useAutosave';
 import { useConfiguracoes } from '../../hooks/configuracoes/useConfiguracoes';
+import { Select } from '../ui/Select';
 
 interface PlanoDrawerProps {
   isOpen: boolean;
@@ -351,7 +352,7 @@ export const PlanoDrawer: React.FC<PlanoDrawerProps> = ({
               <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, marginBottom: '7px' }}>
                 Categoria <span style={{ fontWeight: 600, color: 'var(--text-soft)' }}>(opcional)</span>
               </label>
-              <select
+              <Select
                 value={categoriaId || ''}
                 onChange={(e) => setCategoriaId(e.target.value ? Number(e.target.value) : null)}
                 style={{
@@ -371,7 +372,7 @@ export const PlanoDrawer: React.FC<PlanoDrawerProps> = ({
                     {cat.nome}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* Tags (Decision D2: Optional Select) */}
