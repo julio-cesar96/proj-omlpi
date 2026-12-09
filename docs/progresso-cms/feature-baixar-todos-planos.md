@@ -178,7 +178,11 @@ O `archiver` pode continuar instalado; sozinho ele não faz nada. Sem o pacote, 
 
 ## Desvios e pendências
 
-- **Servir `/uploads/pacotes/` direto pelo Nginx** (retomada instantânea em vez de ~36 s). Como `/root` normalmente não é acessível ao usuário do Nginx, a forma limpa é um bind mount (`/root/strapi-prod/public/uploads/pacotes` → `/var/www/observa-pacotes`) + `location /uploads/pacotes/ { alias ...; }`. Tarefa separada, opcional.
+- **Servir `/uploads/pacotes/` direto pelo Nginx** (retomada instantânea em vez de ~36 s). Tarefa separada, opcional. Levantamento feito em 09/12/2026 (`grep` no servidor):
+  - Nginx roda como `www-data` e `/root` é `drwx------` → o Nginx **não consegue ler** `/root/strapi-prod/...`. Caminho previsto: bind mount de `/root/strapi-prod/public/uploads/pacotes` em `/var/www/observa-pacotes` (persistido no `/etc/fstab`) + `location ^~ /uploads/pacotes/ { alias /var/www/observa-pacotes/; }` no server block do Strapi. O `^~` impede que um `location` com regex capture a rota antes.
+  - `/etc/nginx/sites-available/observa` tem **dois** server blocks para `omlpi-strapi.rnpiobserva.org.br`: o das linhas ~39–110 (com `/artigos` → 2003, regex `/(admin|users-permissions|upload|...)` com Basic Auth → 2001 e `/` → 2001) é o **ativo**; o da linha ~165 é a cópia duplicada inativa (ver AGENTS.md). Há ainda blocos nas linhas ~124 e ~220 (provavelmente redirects HTTP→HTTPS).
+  - Nenhum `proxy_read_timeout` configurado → padrão de 60 s (a retomada atual leva ~36 s).
+  - **Antes de editar:** ver o arquivo inteiro (`cat -n /etc/nginx/sites-available/observa`), fazer backup, editar, `nginx -t`, `systemctl reload nginx`. Validar com o `curl -r 4000000000-...` (esperado: `206` em menos de 1 s) e **cuidado com o CORS**: o painel lê o `.json` por `fetch` de outra origem, e quem envia os headers CORS hoje é o Strapi. Se o Nginx passar a servir a pasta toda, o `.json` perde o CORS e o botão fica desabilitado. Solução mais simples: o `location` do Nginx atende **só o `.zip`** (ex.: `location = /uploads/pacotes/planos-localidades.zip`), e o `.json` continua vindo do Strapi.
 - **Strapi de produção em modo `develop`**: pré-existente e fora do escopo; qualquer arquivo copiado para o servidor recarrega o Strapi na hora. Avaliar migrar para `strapi start` em tarefa separada.
 
 - ~~Tailwind não está ligado no `painel-cms`~~ — **resolvido** em `fix-tailwind-e-selects.md`.
