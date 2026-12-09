@@ -1,5 +1,6 @@
 import React from 'react';
 import { Search, X } from 'lucide-react';
+import { FiltroSelect } from './FiltroSelect';
 
 export const BRAZIL_STATES = [
   'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA',
@@ -96,61 +97,21 @@ export const LocaleFilterBar: React.FC<LocaleFilterBarProps> = ({
       </div>
 
       {/* Select Estado (UF) */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-        <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-soft)' }}>
-          UF:
-        </span>
-        <select
-          value={selectedState}
-          onChange={(e) => onStateChange(e.target.value)}
-          style={{
-            height: '38px',
-            padding: '0 12px',
-            borderRadius: '10px',
-            border: '1px solid var(--border)',
-            background: 'var(--card)',
-            fontSize: '13px',
-            fontWeight: 600,
-            color: 'var(--text)',
-            outline: 'none',
-            cursor: 'pointer',
-          }}
-        >
-          <option value="">Todas as UFs</option>
-          {BRAZIL_STATES.map((uf) => (
-            <option key={uf} value={uf}>
-              {uf}
-            </option>
-          ))}
-        </select>
-      </div>
+      <FiltroSelect label="UF:" value={selectedState} onChange={onStateChange}>
+        <option value="">Todas as UFs</option>
+        {BRAZIL_STATES.map((uf) => (
+          <option key={uf} value={uf}>
+            {uf}
+          </option>
+        ))}
+      </FiltroSelect>
 
       {/* Select Tipo */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-        <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-soft)' }}>
-          Tipo:
-        </span>
-        <select
-          value={selectedType}
-          onChange={(e) => onTypeChange(e.target.value)}
-          style={{
-            height: '38px',
-            padding: '0 12px',
-            borderRadius: '10px',
-            border: '1px solid var(--border)',
-            background: 'var(--card)',
-            fontSize: '13px',
-            fontWeight: 600,
-            color: 'var(--text)',
-            outline: 'none',
-            cursor: 'pointer',
-          }}
-        >
-          <option value="">Todos os tipos</option>
-          <option value="city">Municípios (city)</option>
-          <option value="state">Estados (state)</option>
-        </select>
-      </div>
+      <FiltroSelect label="Tipo:" value={selectedType} onChange={onTypeChange}>
+        <option value="">Todos os tipos</option>
+        <option value="city">Municípios (city)</option>
+        <option value="state">Estados (state)</option>
+      </FiltroSelect>
 
       {/* Totalizador */}
       {totalCount !== undefined && (
