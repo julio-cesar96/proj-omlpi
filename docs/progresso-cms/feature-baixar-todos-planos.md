@@ -181,7 +181,7 @@ O `archiver` pode continuar instalado; sozinho ele não faz nada. Sem o pacote, 
 - **Servir `/uploads/pacotes/` direto pelo Nginx** (retomada instantânea em vez de ~36 s). Como `/root` normalmente não é acessível ao usuário do Nginx, a forma limpa é um bind mount (`/root/strapi-prod/public/uploads/pacotes` → `/var/www/observa-pacotes`) + `location /uploads/pacotes/ { alias ...; }`. Tarefa separada, opcional.
 - **Strapi de produção em modo `develop`**: pré-existente e fora do escopo; qualquer arquivo copiado para o servidor recarrega o Strapi na hora. Avaliar migrar para `strapi start` em tarefa separada.
 
-- **Tailwind não está ligado no `painel-cms`:** as dependências existem, mas não há `@import "tailwindcss"` em `src/styles/*.css` nem `postcss.config`. Classes utilitárias não geram CSS (a 1ª versão do botão saiu sem estilo por isso). Esta feature usa estilos inline + variáveis CSS, como o resto da tela. Componentes que já usam `className` com utilitários (ex.: `ConfirmDialog`, `MediaPickerModal`) provavelmente estão sem esses estilos — verificar em tarefa separada.
+- ~~Tailwind não está ligado no `painel-cms`~~ — **resolvido** em `fix-tailwind-e-selects.md`.
 - Implantação real (08/12/2026): `archiver` foi instalado via `yarn add` (o servidor tem `yarn.lock` e `package-lock.json`). Todos os comandos do servidor devem rodar **dentro de `/root/strapi-prod`**.
 
 - O painel só é atualizado no deploy da Vercel (`painel-cms`). Enquanto o ZIP não existe (ou a consulta falha), o botão aparece desabilitado com tooltip explicativo: a ordem de deploy não importa.
